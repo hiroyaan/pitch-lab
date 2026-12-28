@@ -1,6 +1,6 @@
 # Pitch Lab — by hiroyaan
 
-[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.2.0
+[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.3.0
 
 A browser-based music practice tool for players, teachers, trainers and conductors. No installation or app account required.
 
@@ -27,7 +27,7 @@ Microphone measurements and generated sound are processed on your device. The tu
 
 **Pitch Lab — by hiroyaan**
 
-## Version 2.2.0 verification
+## Version 2.3.0 verification
 
 Run the deterministic, dependency-free Node.js tests from the repository root:
 
@@ -42,3 +42,9 @@ node tests/service-worker.cjs
 The tuner tests use generated periodic signals with harmonics, missing fundamentals, DC offsets and seeded noise. They verify the algorithm rather than the accuracy of a physical microphone or audio clock. The confidence percentage measures periodicity, not a calibrated probability of accuracy. Low notes and Precision mode use longer windows; the requested refresh interval is 32–48 ms and actual refresh depends on the device. Quiet sounds are limited by microphone and room noise. Tune one note at a time. Use headphones if playing a reference tone while measuring, and reset the frequency correction when changing the measurement device.
 
 Offline files are installed by the service worker after an online visit; browser storage can be evicted.
+
+## Version 2.3.0 layout
+
+Portrait stacks the practice tools; landscape uses side-by-side measurement/history and controls, including a compact selector on short screens. Basic and environment settings use native disclosures. Resizing retains existing audio and saved settings. The offline cache is refreshed for the new release.
+
+Browser rendering test: open [tests/responsive.html](https://hiroyaan.github.io/pitch-lab/tests/responsive.html) and click **Run responsive tests**. This verifies all seven views across eight representative viewport sizes, the 12 languages at five stress sizes, and layout changes while a synthetic test signal is running. No microphone permission is requested; the service worker has a separate deterministic regression test.
