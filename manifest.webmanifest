@@ -1,7 +1,7 @@
 {
-  "name": "Pitch Lab \u2014 Tuner, Metronome & Chord Trainer",
+  "name": "Pitch Lab — Tuner, Metronome & Chord Trainer",
   "short_name": "Pitch Lab",
-  "description": "Instrument practice, ensemble rehearsal and harmony training",
+  "description": "Free browser-based tuner, metronome and harmony trainer in 12 languages — by hiroyaan",
   "id": "./",
   "start_url": "./",
   "scope": "./",
