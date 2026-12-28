@@ -6,6 +6,7 @@ s.slice(s.indexOf('function targetToneControls('),s.indexOf('function setView(')
 s.slice(s.indexOf('function makeChordWave('),s.indexOf('function refreshChordAudio('))+
 s.slice(s.indexOf('const CHORDS='),s.indexOf('let chordJust='))+
 `
+function stopStudio(){}
 let volume=25,pitch=442,view='tuner',chordTunerTarget=chordModel(0,4,0,442,true)[1],targetToneVoice=null,targetTonePending=false,targetToneToken=0;
 let oscillatorStarts=0,oscillatorStops=0,delay=null,finish=null,oscList=[];
 const button={setAttribute(k,v){this[k]=v}};

@@ -6,7 +6,7 @@
 <script type="module">
 
 const $=id=>document.getElementById(id),langs=['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'];
-const views=['both','tuner','metro','ref','chord','duo','conductor'];
+const views=['both','tuner','metro','ref','chord','duo','conductor','record'];
 const sizes=[[320,568],[390,844],[568,320],[844,390],[768,1024],[1024,768],[1440,900],[1920,1080]];
 let pass=0,failures=[],measurements=[],frame=null,backup=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -27,7 +27,7 @@ async function makeFrame(w,h){
  frame=document.createElement('iframe');frame.title='Pitch Lab viewport under test';frame.style.width=w+'px';frame.style.height=h+'px';frame.src=url.href;
  const loaded=new Promise((resolve,reject)=>{frame.addEventListener('load',resolve,{once:true});setTimeout(()=>reject(Error('iframe load timeout')),20000)});$('frameHost').append(frame);await loaded;await render();
  doc().documentElement.style.scrollBehavior='auto';
- if(!el('workspace')||!el('compactView')||!doc().querySelector('style').textContent.includes('Extremely short phones'))throw Error('New responsive revision unavailable (stale cache)');
+ if(!el('workspace')||!el('compactView')||!el('keyboardPanel')||!el('recordPanel')||!el('beatPanel'))throw Error('New responsive revision unavailable (stale cache)');
 }
 async function resize(w,h){frame.style.width=w+'px';frame.style.height=h+'px';await render();await render()}
 async function view(v){
@@ -38,7 +38,7 @@ async function view(v){
 function checkWidth(label){
  const root=doc().documentElement;
  if(root.scrollWidth>root.clientWidth+1){
-  const bad=[...doc().querySelectorAll('body *')].filter(e=>visible(e)&&!e.closest('.chord-table-wrap')&&(rect(e).right>root.clientWidth+2||rect(e).left<-2)).slice(0,6).map(e=>e.id||e.className||e.tagName);
+  const bad=[...doc().querySelectorAll('body *')].filter(e=>visible(e)&&!e.closest('.chord-table-wrap,.keyboard-view')&&(rect(e).right>root.clientWidth+2||rect(e).left<-2)).slice(0,6).map(e=>e.id||e.className||e.tagName);
   check(false,label+' page overflow '+root.scrollWidth+' > '+root.clientWidth+' ['+bad.join(', ')+']');
  }else check(true,label+' horizontal fit');
 }
@@ -53,8 +53,8 @@ function checkNav(label,w,h){
 }
 function checkView(v,label,w,h){
  check(el('workspace').dataset.view===v&&el('compactView').value===v,label+' synchronized mode');
- const ids={both:['tunerPanel','metroPanel','refPanel','chordPanel'],tuner:['tunerPanel'],metro:['metroPanel'],ref:['refPanel'],chord:['chordPanel'],duo:['tunerPanel','metroPanel'],conductor:['conductorPanel']}[v];
- for(const p of ['tunerPanel','metroPanel','refPanel','chordPanel','conductorPanel'])check(visible(el(p))===ids.includes(p),label+' '+p+' visibility');
+ const ids={both:['tunerPanel','metroPanel','refPanel','chordPanel','recordPanel'],tuner:['tunerPanel'],metro:['metroPanel'],ref:['refPanel'],chord:['chordPanel'],duo:['tunerPanel','metroPanel'],conductor:['conductorPanel'],record:['recordPanel']}[v];
+ for(const p of ['tunerPanel','metroPanel','refPanel','chordPanel','conductorPanel','recordPanel'])check(visible(el(p))===ids.includes(p),label+' '+p+' visibility');
  checkWidth(label);
  if(v==='tuner'){
   const p=rect(doc().querySelector('.tuner-primary')),q=rect(doc().querySelector('.tuner-side'));
@@ -77,6 +77,7 @@ function checkView(v,label,w,h){
  if(v==='chord'){
   check(visible(el('chordPlay'))&&visible(el('chordNotes'))&&visible(el('chordRoot')),label+' chord controls');
  }
+ if(v==='record')check(visible(el('recordStart'))&&visible(el('recordStop'))&&visible(el('recordList')),label+' recording controls');
  if(v==='conductor')check(visible(el('conductBpm'))&&visible(el('conductMetro')),label+' conductor controls');
 }
 async function setLanguage(l){
@@ -100,8 +101,12 @@ async function run(){
    $('status').textContent='Checking '+w+'×'+h+' '+l+'…';await setLanguage(l);check(doc().documentElement.lang===l,w+' '+l+' active language');
    for(const v of views){await view(v);checkView(v,w+'×'+h+' '+l+' '+v,w,h)}
    checkNav(w+'×'+h+' '+l,w,h);
-   check(el('compactView').options.length===7,w+' '+l+' seven compact view options');
+   check(el('compactView').options.length===8,w+' '+l+' eight compact view options');
    check(el('compactView').options[1].textContent===doc().querySelector('.mode-switch button[data-view="tuner"] span:last-child').textContent,w+' '+l+' compact labels match translation');
+   await view('chord');for(const id of ['voiceAdjustPanel','keyboardPanel','beatPanel'])el(id).open=true;
+   select('keyboardSpan','2');el('keyboardLoad').click();
+   check(visible(el('voiceEditor'))&&visible(el('keyboardKeys'))&&visible(el('beatCents')),w+' '+l+' studio controls available');checkWidth(w+' '+l+' open studio');
+   for(const id of ['voiceAdjustPanel','keyboardPanel','beatPanel'])el(id).open=false;
   }
  }
  $('status').textContent='Testing rotation while running…';await setLanguage('ja');await resize(390,844);await view('tuner');await render();select('analysisMode','precision');el('demoBtn').click();
@@ -113,6 +118,36 @@ async function run(){
  await resize(844,390);check(!el('chordTargetBar').hidden&&visible(el('backToChord')),'landscape retains chord target and return');el('backToChord').click();await render();check(el('workspace').dataset.view==='chord','return to harmony view');
  await view('conductor');el('focusBtn').click();await render();check(doc().body.hasAttribute('data-focus'),'focus mode');checkWidth('focus mode');el('focusBtn').click();await render();check(!doc().body.hasAttribute('data-focus'),'normal mode restored');
  el('globalStop').click();await render();
+ $('status').textContent='Testing harmony studio, Sound Back and local recording…';
+ await view('chord');el('voiceAdjustPanel').open=true;el('keyboardPanel').open=true;el('beatPanel').open=true;
+ select('chordRoot','0');select('chordType','0');select('chordOctave','4');el('chordET').click();el('voiceReset').click();
+ const freq=()=>Number(el('chordNotes').children[1].children[1].textContent);
+ const baseline=freq(),pitch=el('voiceEditor').children[1].querySelector('input[type=number]');pitch.value='10';pitch.dispatchEvent(new (win().Event)('change',{bubbles:true}));
+ check(Math.abs(freq()/baseline-2**(10/1200))<.0001,'individual pitch modifies displayed target');
+ const volume=el('voiceEditor').children[1].querySelector('input[type=range]');volume.value=37;volume.dispatchEvent(new (win().Event)('input',{bubbles:true}));
+ check(el('voiceEditor').children[1].querySelector('output').textContent==='37%','individual voice level');
+ el('keyboardLoad').click();check(el('keyboardKeys').querySelectorAll('[aria-pressed=true]').length===3,'keyboard imports chord notes');
+ check(el('keyboardVoices').children[1].querySelector('input[type=number]').value==='10.0','keyboard imports pitch offset');check(el('keyboardVoices').children[1].querySelector('input[type=range]').value==='37','keyboard imports level');
+ const key=el('keyboardKeys').querySelector('[data-midi="61"]');key.click();check(key.getAttribute('aria-pressed')==='true','black key toggles');select('keyboardOctave','5');select('keyboardOctave','4');check(el('keyboardKeys').querySelector('[data-midi="61"]').getAttribute('aria-pressed')==='true','selection survives octave switch');
+ el('keyboardPlay').click();check(await until(()=>el('keyboardPlay').classList.contains('running')&&!el('keyboardPlay').textContent.includes('キャンセル')),'keyboard playback begins');
+ await resize(390,844);check(el('keyboardPlay').classList.contains('running'),'keyboard audio state preserved on rotation');el('keyboardPlay').click();check(!el('keyboardPlay').classList.contains('running'),'keyboard stop');
+ select('beatInterval','M3');el('beatPure').click();check(Number.parseFloat(el('beatRate').textContent)===0,'pure third has zero theoretical beats');el('beatEqual').click();check(Number.parseFloat(el('beatRate').textContent)>0,'equal third has nonzero common-harmonic beats');el('beatPlay').click();check(await until(()=>el('beatPlay').textContent.includes('停止')),'beat playback begins');el('globalStop').click();check(!el('beatPlay').classList.contains('running'),'global stop ends beat playback');
+ await view('tuner');select('targetMode','auto');select('temperament','0');el('demoBtn').click();check(await until(()=>!el('frequency').textContent.includes('—')),'sound-back demo input available');await view('ref');el('backBtn').click();check(await until(()=>el('backBtn').textContent.includes('停止')),'existing Sound Back starts');check(Number.parseFloat(el('refFreq').textContent)>0,'Sound Back returns target frequency');el('globalStop').click();check(!el('backBtn').classList.contains('active'),'global stop ends Sound Back');
+ await view('record');if(!win().MediaRecorder||!win().navigator.mediaDevices?.getUserMedia)throw Error('MediaRecorder unavailable in this browser');
+ const Ctx=win().AudioContext||win().webkitAudioContext,ctx=new Ctx(),dst=ctx.createMediaStreamDestination(),osc=ctx.createOscillator(),gain=ctx.createGain();gain.gain.value=.05;osc.frequency.value=440;osc.connect(gain);gain.connect(dst);osc.start();
+ const original=win().navigator.mediaDevices.getUserMedia;let capture;
+ try{
+  await Promise.race([ctx.resume(),sleep(3000)]);check(ctx.state==='running','synthetic input context running');
+  win().navigator.mediaDevices.getUserMedia=async()=>{capture=dst.stream.clone();return capture};
+  el('recordStart').click();check(await until(()=>el('recordState').textContent.includes('録音中')),'real MediaRecorder starts using synthetic stream');
+  await sleep(1200);await view('metro');check(el('globalStatus').textContent.includes('録音中'),'recording continues when changing practice view');
+  el('globalStop').click();await view('record');check(await until(()=>el('recordPlayer').getAttribute('src')?.startsWith('blob:'),7000),'recording generates local playable Blob');
+  check(capture&&capture.getAudioTracks().every(t=>t.readyState==='ended'),'recording releases owned microphone tracks');
+  check(el('recordDownload').getAttribute('download')?.startsWith('PitchLab-'),'local file download name');
+  const player=el('recordPlayer');player.muted=true;
+  try{await Promise.race([player.play(),sleep(2500)]);check(await until(()=>player.currentTime>.05,4000),'recorded audio plays in browser')}catch(e){check(false,'recorded audio playback: '+e.message)}
+  el('globalStop').click();check(player.paused,'global stop pauses recording playback');el('recordDelete').click();check(el('recordPlayer').hidden&&el('recordList').disabled,'recording deletion updates player');
+ }finally{win().navigator.mediaDevices.getUserMedia=original;try{osc.stop();dst.stream.getTracks().forEach(t=>t.stop());await ctx.close()}catch{}}
  }catch(e){failures.push(String(e))}
  finally{
  const fold=measurements.filter(v=>v.aboveFold).length;

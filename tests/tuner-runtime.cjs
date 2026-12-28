@@ -4,8 +4,9 @@ const dsp=text.slice(0,text.indexOf('const LANGS='));
 const runtime=text.slice(text.indexOf('// Runtime layer:'),text.indexOf("$('calibrateMic').addEventListener"));
 const stub=`
 let clock=0,mode='mic',micMode='mic',refMode='off',chordOn=false,targetToneVoice=null,metroOn=false,misses=0,lastMeasure=0,smoothed=null,data=null,history=[],backCandidate=null,backCandidateCount=0;
+let studioMode=null,studioPending=null;
 let chordTunerTarget=null,measurementFrequency=()=>440,a4=()=>440,rate=48000,amp=.05,frequency=440,noise=0,seed=27;
-const fields=new Map(),$=id=>{if(!fields.has(id))fields.set(id,{value:({analysisMode:'standard',sensitivityMode:'auto',sensitivity:'-50',micCorrection:'0',knownFrequency:'440'})[id]||'',textContent:'',style:{},classList:{toggle(){}},setAttribute(k,v){this[k]=v}});return fields.get(id)};
+const fields=new Map(),$=id=>{if(!fields.has(id))fields.set(id,{value:({analysisMode:'standard',sensitivityMode:'auto',sensitivity:'-50',micCorrection:'0',knownFrequency:'440'})[id]||'',paused:true,textContent:'',style:{},classList:{toggle(){}},setAttribute(k,v){this[k]=v}});return fields.get(id)};
 const n=id=>Number($(id).value);
 function setReading(f,c,now,r=true,raw=f){data={frequency:f,confidence:c,rawFrequency:raw};showQuality(c)}
 function clearHistory(){history=[]}
