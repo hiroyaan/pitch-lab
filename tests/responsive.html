@@ -27,7 +27,7 @@ async function makeFrame(w,h){
  frame=document.createElement('iframe');frame.title='Pitch Lab viewport under test';frame.style.width=w+'px';frame.style.height=h+'px';frame.src=url.href;
  const loaded=new Promise((resolve,reject)=>{frame.addEventListener('load',resolve,{once:true});setTimeout(()=>reject(Error('iframe load timeout')),20000)});$('frameHost').append(frame);await loaded;await render();
  doc().documentElement.style.scrollBehavior='auto';
- if(!el('workspace')||!el('compactView')||!el('keyboardPanel')||!el('recordPanel')||!el('beatPanel'))throw Error('New responsive revision unavailable (stale cache)');
+ if(!el('workspace')||!el('compactView')||!el('keyboardPanel')||!el('recordPanel')||!el('beatPanel')||!doc().querySelector('.footer-version').textContent.includes('v2.4.1'))throw Error('New responsive revision unavailable (stale cache)');
 }
 async function resize(w,h){frame.style.width=w+'px';frame.style.height=h+'px';await render();await render()}
 async function view(v){
@@ -138,7 +138,29 @@ async function run(){
  const original=win().navigator.mediaDevices.getUserMedia;let capture;
  try{
   await Promise.race([ctx.resume(),sleep(3000)]);check(ctx.state==='running','synthetic input context running');
+  let requests=0;
+  win().navigator.mediaDevices.getUserMedia=async()=>{requests++;capture=dst.stream.clone();return capture};
+  await view('ref');el('backBtn').click();
+  check(await until(()=>el('backBtn').textContent.includes('停止')&&el('micState').textContent.includes('マイク ON')),'one-touch Sound Back starts microphone and reference');
+  let autoStream=capture;check(requests===1&&autoStream.getAudioTracks().every(t=>t.readyState==='live'),'one-touch requests one live stream');
+  check(await until(()=>!el('frequency').textContent.includes('—')),'auto-started microphone analyses synthetic sound');
+  el('backBtn').click();check(await until(()=>!el('backBtn').classList.contains('active')&&el('micState').textContent.includes('待機中')),'Sound Back stop returns auto mic to idle');
+  check(autoStream.getAudioTracks().every(t=>t.readyState==='ended'),'Sound Back releases its own stream');
+  el('refMic').click();check(await until(()=>el('micState').textContent.includes('マイク ON')),'independent microphone started');
+  let independent=capture;el('backBtn').click();check(await until(()=>el('backBtn').textContent.includes('停止')),'Sound Back joins independent microphone');
+  check(requests===2&&capture===independent,'no duplicate microphone request');
+  el('backBtn').click();check(el('micState').textContent.includes('マイク ON')&&independent.getAudioTracks().every(t=>t.readyState==='live'),'stopping Sound Back preserves independent microphone');
+  el('globalStop').click();check(independent.getAudioTracks().every(t=>t.readyState==='ended'),'Stop All releases independent microphone');
+  win().navigator.mediaDevices.getUserMedia=async()=>{throw new (win().DOMException)('Synthetic denial','NotAllowedError')};
+  el('backBtn').click();check(await until(()=>el('refMicMessage').classList.contains('error')&&!el('backBtn').classList.contains('active')),'denied microphone resets Sound Back and reports error');
+  let resolveCapture,lateStream;
+  win().navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>{resolveCapture=resolve});
+  el('backBtn').click();check(await until(()=>!!resolveCapture),'pending microphone request');
+  el('backBtn').click();lateStream=dst.stream.clone();resolveCapture(lateStream);
+  check(await until(()=>lateStream.getAudioTracks().every(t=>t.readyState==='ended')),'late stream stopped after pending Sound Back cancelled');
+  check(!el('backBtn').classList.contains('active')&&el('micState').textContent.includes('待機中'),'cancel leaves both controls idle');
   win().navigator.mediaDevices.getUserMedia=async()=>{capture=dst.stream.clone();return capture};
+  await view('record');
   el('recordStart').click();check(await until(()=>el('recordState').textContent.includes('録音中')),'real MediaRecorder starts using synthetic stream');
   await sleep(1200);await view('metro');check(el('globalStatus').textContent.includes('録音中'),'recording continues when changing practice view');
   el('globalStop').click();await view('record');check(await until(()=>el('recordPlayer').getAttribute('src')?.startsWith('blob:'),7000),'recording generates local playable Blob');

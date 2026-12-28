@@ -1,6 +1,6 @@
 # Pitch Lab — by hiroyaan
 
-[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.3.0
+[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.4.1
 
 A browser-based music practice tool for players, teachers, trainers and conductors. No installation or app account required.
 
@@ -54,3 +54,9 @@ Browser rendering test: open [tests/responsive.html](https://hiroyaan.github.io/
 Virtual keyboard (up to 12 selected notes, 1 or 2 displayed octaves, concert pitch), independent voice detuning (±100 cents in presets; ±170 cents in the keyboard, including imported pure offsets) and level in chords and keyboard, interval beat exploration (unison, thirds, fourth, fifth, octave), and microphone recording/playback with downloadable local files. Recording requires MediaRecorder and explicit microphone permission; up to six clips and approx. 96 MiB total, 15 minutes each, kept for the current page only. Formats depend on the browser (WebM, MP4/M4A or Ogg). No audio is uploaded. Existing Sound Back remains available in Reference tone. All Stop also stops the new tone sources, recording and playback. Individual chord settings are stored in chord and practice presets; changing chord root/type/octave resets voice adjustments.
 
 Run `node tests/studio.cjs` for the voice, beat, virtual-keyboard, recording lifecycle and Sound Back regression tests. The browser regression also uses a generated MediaStream to verify local MediaRecorder and playback; it does not request a real microphone.
+
+## Version 2.4.1: one-touch Sound Back
+
+Press Sound Back to automatically start microphone acquisition when needed. Stopping Sound Back releases only its own acquisition; an independently running or pending tuner microphone is preserved. Permission denial, cancellation, view changes, track end and Stop All release the relevant resources. The deliberate synthetic tuner test mode stays available. Microphone input and recordings remain local to the device.
+
+Run `node tests/soundback.cjs` for the acquisition and ownership regression tests.
