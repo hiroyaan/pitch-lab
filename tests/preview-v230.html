@@ -504,6 +504,18 @@ body[data-focus] .tuning-screen .note-line{min-height:104px}
  .chord-table input[type=checkbox]{width:18px;height:18px}
  .chord-voice-actions button{padding:5px 6px;font-size:11px}
 }
+/* Short landscape dedicated tempo view: keep START and TAP above the
+   settings rather than under the tall beat display. The DOM stays unique. */
+@media (orientation:landscape) and (min-width:560px) and (max-height:600px){
+ .workspace[data-view=metro] .metro-layout{grid-template-areas:"tempo controls" "tempo hint" "tempo settings";grid-template-rows:auto auto 1fr;align-content:start;row-gap:5px;container-type:inline-size}
+ .workspace[data-view=metro] .metro-primary{display:contents}
+ .workspace[data-view=metro] .tempo-screen{grid-area:tempo;container-type:inline-size}
+ .workspace[data-view=metro] .met-controls{grid-area:controls;margin:0;min-width:0;gap:5px}
+ .workspace[data-view=metro] #tapMessage{grid-area:hint;margin:0;min-width:0}
+ .workspace[data-view=metro] .metro-side{grid-area:settings;min-width:0}
+ .workspace[data-view=metro] .metro-side .layout-settings{margin:0}
+ .workspace[data-view=metro] .met-controls .tap{flex:0 1 40%;min-width:0}
+}
 @media (orientation:landscape) and (max-width:559px){
  .workspace[data-view=both],.workspace[data-view=duo],.workspace[data-view=tuner] .tuner-layout,.workspace[data-view=metro] .metro-layout,.chord-layout,.conduct-layout{grid-template-columns:minmax(0,1fr)}
  .workspace[data-view=tuner] .tuner-layout{grid-template-areas:"target" "primary" "side"}
