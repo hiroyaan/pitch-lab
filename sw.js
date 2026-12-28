@@ -1,5 +1,5 @@
 // Keep an offline copy of the single-page practice tool. Always prefer fresh HTML.
-const CACHE='pitchlab-v2-20261228';
+const CACHE='pitchlab-v2-20261228-credit';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);await cache.addAll(FILES);await self.skipWaiting();
