@@ -27,7 +27,7 @@ async function makeFrame(w,h){
  frame=document.createElement('iframe');frame.title='Pitch Lab viewport under test';frame.style.width=w+'px';frame.style.height=h+'px';frame.src=url.href;
  const loaded=new Promise((resolve,reject)=>{frame.addEventListener('load',resolve,{once:true});setTimeout(()=>reject(Error('iframe load timeout')),20000)});$('frameHost').append(frame);await loaded;await render();
  doc().documentElement.style.scrollBehavior='auto';
- if(!el('workspace')||!el('compactView')||!el('keyboardPanel')||!el('recordPanel')||!el('beatPanel')||!doc().querySelector('.footer-version').textContent.includes('v2.4.1'))throw Error('New responsive revision unavailable (stale cache)');
+ if(!el('workspace')||!el('compactView')||!el('keyboardPanel')||!el('recordPanel')||!el('beatPanel')||!doc().querySelector('.footer-version').textContent.includes('v2.4.2'))throw Error('New responsive revision unavailable (stale cache)');
 }
 async function resize(w,h){frame.style.width=w+'px';frame.style.height=h+'px';await render();await render()}
 async function view(v){
@@ -89,7 +89,7 @@ async function run(){
  await makeFrame(...sizes[0]);
  check(el('layoutSetup').open===false,'compact portrait setup initially folded');
  for(const [w,h] of sizes){
-  $('status').textContent='Checking '+w+'×'+h+' (all views)…';await resize(w,h);await setLanguage('ja');
+  $('status').textContent='Checking '+w+'×'+h+' (all views)…';await resize(w,h);await setLanguage('ja');check(el('keyboardKeys').dataset.span===(w<h?'1':'2'),'automatic orientation keyboard span '+w+'×'+h);
   for(const v of views){await view(v);const label=w+'×'+h+' ja '+v;checkView(v,label,w,h);checkNav(label,w,h)}
   // Check that settings are reachable when disclosed (including all existing controls).
   await view('tuner');el('tunerBasic').open=true;el('tunerPanel').querySelector('.advanced').open=true;await render();check(visible(el('calibration'))&&visible(el('sensitivityMode')),'tuner settings visible '+w);checkWidth(w+' tuner settings');el('tunerBasic').open=false;el('tunerPanel').querySelector('.advanced').open=false;
@@ -104,8 +104,8 @@ async function run(){
    check(el('compactView').options.length===8,w+' '+l+' eight compact view options');
    check(el('compactView').options[1].textContent===doc().querySelector('.mode-switch button[data-view="tuner"] span:last-child').textContent,w+' '+l+' compact labels match translation');
    await view('chord');for(const id of ['voiceAdjustPanel','keyboardPanel','beatPanel'])el(id).open=true;
-   select('keyboardSpan','2');el('keyboardLoad').click();
-   check(visible(el('voiceEditor'))&&visible(el('keyboardKeys'))&&visible(el('beatCents')),w+' '+l+' studio controls available');checkWidth(w+' '+l+' open studio');
+   el('keyboardTwo').click();el('keyboardLoad').click();
+   check(visible(el('voiceEditor'))&&visible(el('keyboardKeys'))&&visible(el('beatCents')),w+' '+l+' studio controls available');checkWidth(w+' '+l+' open studio');check(el('keyboardKeys').scrollWidth<=el('keyboardKeys').clientWidth+1,w+' '+l+' all keyboard keys fit');check(!el('keyboardOctave')&&!el('keyboardSpan'),w+' '+l+' no octave dropdowns');
    for(const id of ['voiceAdjustPanel','keyboardPanel','beatPanel'])el(id).open=false;
   }
  }
@@ -128,9 +128,31 @@ async function run(){
  check(el('voiceEditor').children[1].querySelector('output').textContent==='37%','individual voice level');
  el('keyboardLoad').click();check(el('keyboardKeys').querySelectorAll('[aria-pressed=true]').length===3,'keyboard imports chord notes');
  check(el('keyboardVoices').children[1].querySelector('input[type=number]').value==='10.0','keyboard imports pitch offset');check(el('keyboardVoices').children[1].querySelector('input[type=range]').value==='37','keyboard imports level');
- const key=el('keyboardKeys').querySelector('[data-midi="61"]');key.click();check(key.getAttribute('aria-pressed')==='true','black key toggles');select('keyboardOctave','5');select('keyboardOctave','4');check(el('keyboardKeys').querySelector('[data-midi="61"]').getAttribute('aria-pressed')==='true','selection survives octave switch');
+ // Real browser layout with dispatched pointer and WheelEvents; no physical mic is involved.
+ const keys=el('keyboardKeys'),oct=()=>Number(keys.dataset.octave),span=()=>Number(keys.dataset.span);
+ const pianoNote=m=>keys.querySelector('[data-midi="'+m+'"]'),selected=()=>el('keyboardSelection').textContent;
+ const pointer=(target,type,id,x,y,pointerType='touch')=>target.dispatchEvent(new (win().PointerEvent)(type,{pointerId:id,pointerType,button:0,buttons:type==='pointerup'||type==='pointercancel'?0:1,clientX:x,clientY:y,bubbles:true,cancelable:true}));
+ const tap=(m,id=20)=>{const k=pianoNote(m),r=rect(k),x=(r.left+r.right)/2,y=r.bottom-12;pointer(k,'pointerdown',id,x,y);pointer(keys,'pointerup',id,x,y)};
+ const swipe=(direction,type='touch',id=21)=>{const r=rect(keys),x=r.left+r.width*.5,y=r.bottom-12;const m=keys.children[Math.floor(keys.children.length/2)];pointer(m,'pointerdown',id,x,y,type);pointer(keys,'pointermove',id,x+direction*r.width*.35,y,type);pointer(keys,'pointerup',id,x+direction*r.width*.35,y,type)};
+ const pinch=(expand,id=31)=>{const r=rect(keys),y=r.top+r.height*.8,x1=r.left+r.width*(expand?.4:.2),x2=r.left+r.width*(expand?.6:.8),end1=r.left+r.width*(expand?.2:.4),end2=r.left+r.width*(expand?.8:.6);pointer(keys.children[1],'pointerdown',id,x1,y);pointer(keys.children[5],'pointerdown',id+1,x2,y);pointer(keys,'pointermove',id,end1,y);pointer(keys,'pointermove',id+1,end2,y);pointer(keys,'pointerup',id,end1,y);pointer(keys,'pointerup',id+1,end2,y)};
+ el('keyboardTwo').click();check(span()===2&&keys.children.length===25,'2-octave fallback button');
+ tap(61);check(pianoNote(61).getAttribute('aria-pressed')==='true','pointer tap toggles black key once');
+ const initial=selected();const old=oct();swipe(-1);check(oct()===old+1&&selected()===initial,'touch left swipes higher without note changes');swipe(1,'mouse');check(oct()===old&&selected()===initial,'mouse drag right returns lower');
  el('keyboardPlay').click();check(await until(()=>el('keyboardPlay').classList.contains('running')&&!el('keyboardPlay').textContent.includes('キャンセル')),'keyboard playback begins');
- await resize(390,844);check(el('keyboardPlay').classList.contains('running'),'keyboard audio state preserved on rotation');el('keyboardPlay').click();check(!el('keyboardPlay').classList.contains('running'),'keyboard stop');
+ pinch(true);check(span()===1&&keys.children.length===13&&selected()===initial,'pinch-out displays one octave and preserves notes');
+ pinch(false);check(span()===2&&keys.children.length===25&&selected()===initial,'pinch-in displays two octaves and preserves notes');
+ check(el('keyboardPlay').classList.contains('running'),'pitch bank stays active across gestures');
+ const key=pianoNote(61),r=rect(key),x=(r.left+r.right)/2,y=r.bottom-12;pointer(key,'pointerdown',41,x,y);pointer(keys,'pointermove',41,x,y+70);pointer(keys,'pointercancel',41,x,y+70);check(pianoNote(61).getAttribute('aria-pressed')==='true'&&selected()===initial,'vertical cancelled gesture does not toggle a note');
+ keys.dispatchEvent(new (win().WheelEvent)('wheel',{deltaX:70,deltaY:0,deltaMode:0,bubbles:true,cancelable:true}));check(oct()===old+1&&selected()===initial,'trackpad wheel moves higher');
+ keys.dispatchEvent(new (win().WheelEvent)('wheel',{deltaY:-70,shiftKey:true,deltaMode:0,bubbles:true,cancelable:true}));check(oct()===old&&selected()===initial,'Shift+wheel moves lower');
+ keys.dispatchEvent(new (win().WheelEvent)('wheel',{deltaY:100,bubbles:true,cancelable:true}));check(oct()===old,'ordinary vertical wheel does not move keyboard');
+ el('keyboardPrev').click();el('keyboardPrev').click();check(oct()===2&&el('keyboardPrev').disabled,'lower octave boundary');
+ for(let i=0;i<5;i++)el('keyboardNext').click();check(oct()===6&&el('keyboardNext').disabled,'upper octave boundary');
+ el('keyboardPrev').click();el('keyboardPrev').click();check(oct()===4&&pianoNote(61).getAttribute('aria-pressed')==='true','selection survives moving out of view and back');
+ el('keyboardOne').click();check(span()===1,'one-octave fallback button');el('keyboardTwo').click();
+ await resize(390,844);check(el('keyboardPlay').classList.contains('running')&&span()===2&&selected()===initial,'manual span, selection and playback preserved on rotation');check(keys.scrollWidth<=keys.clientWidth+1,'two octaves fit portrait keyboard');
+ pianoNote(61).click();check(pianoNote(61).getAttribute('aria-pressed')==='false','keyboard/assistive native activation still toggles');
+ el('keyboardPlay').click();check(!el('keyboardPlay').classList.contains('running'),'keyboard stop');
  select('beatInterval','M3');el('beatPure').click();check(Number.parseFloat(el('beatRate').textContent)===0,'pure third has zero theoretical beats');el('beatEqual').click();check(Number.parseFloat(el('beatRate').textContent)>0,'equal third has nonzero common-harmonic beats');el('beatPlay').click();check(await until(()=>el('beatPlay').textContent.includes('停止')),'beat playback begins');el('globalStop').click();check(!el('beatPlay').classList.contains('running'),'global stop ends beat playback');
  await view('tuner');select('targetMode','auto');select('temperament','0');el('demoBtn').click();check(await until(()=>!el('frequency').textContent.includes('—')),'sound-back demo input available');await view('ref');el('backBtn').click();check(await until(()=>el('backBtn').textContent.includes('停止')),'existing Sound Back starts');check(Number.parseFloat(el('refFreq').textContent)>0,'Sound Back returns target frequency');el('globalStop').click();check(!el('backBtn').classList.contains('active'),'global stop ends Sound Back');
  await view('record');if(!win().MediaRecorder||!win().navigator.mediaDevices?.getUserMedia)throw Error('MediaRecorder unavailable in this browser');
