@@ -24,16 +24,18 @@ $('bpm').value='';assert.equal(n('bpm'),120);$('bpm').value='999';assert.equal(n
 $('bpm').value='1';numberField('bpm');assert.equal(n('bpm'),20);$('bpm').value='';numberField('bpm');assert.equal(n('bpm'),20);
 for(const [key,[trans,concert]] of Object.entries(INSTRUMENTS)){$('instrumentPreset').value=key;applyInstrument(key);assert.equal($('instrumentPreset').value,key);assert.equal(transpose(),trans);assert.equal((n('referenceOctave')+1)*12+n('referenceNote')-trans,concert)}
 $('instrumentPreset').value='trumpet';applyInstrument('trumpet');$('transpose').value='9';syncInstrumentSelection();assert.equal($('instrumentPreset').value,'');
-for(let i=0;i<4;i++){$('presetSlot').value=String(i);$('presetName').value='練習 '+i;$('instrumentPreset').value='horn';applyInstrument('horn');$('bpm').value=String(70+i);$('metroMute').checked=i%2===0;chordMask=[false,false,false];savePractice();assert.equal(practicePresets[i].name,'練習 '+i);assert.equal(practicePresets[i].instrument,'horn');assert.equal(readPrefs(PRACTICE_SLOT_KEY,null),i)}
+renderPresetConfirmation=()=>{};
+function confirmSave(){while(presetPending)applyPresetConfirmation()}
+for(let i=0;i<4;i++){$('presetSlot').value=String(i);$('presetName').value='練習 '+i;$('instrumentPreset').value='horn';applyInstrument('horn');$('bpm').value=String(70+i);$('metroMute').checked=i%2===0;chordMask=[false,false,false];savePractice();confirmSave();assert.equal(practicePresets[i].name,'練習 '+i);assert.equal(practicePresets[i].instrument,'horn');assert.equal(readPrefs(PRACTICE_SLOT_KEY,null),i)}
 renderPresetConfirmation=()=>{};
 const initial=stored.get(PRACTICE_KEY);
 $('presetSlot').value='3';$('presetName').value='cancelled change';savePractice();assert(presetPending&&$('presetConfirmDialog').open);assert.equal(stored.get(PRACTICE_KEY),initial);cancelPresetConfirmation();assert(!presetPending&&!$('presetConfirmDialog').open);assert.equal(stored.get(PRACTICE_KEY),initial);
-$('presetName').value='approved change';savePractice();assert(presetPending);applyPresetConfirmation();assert(!presetPending);assert.equal(readPrefs(PRACTICE_KEY,[])[3].name,'approved change');
-$('presetName').value='練習 3';savePractice();applyPresetConfirmation();
+$('presetName').value='approved change';savePractice();assert(presetPending);applyPresetConfirmation();assert(presetPending.phase==='review');assert.equal(stored.get(PRACTICE_KEY),initial);applyPresetConfirmation();assert(!presetPending);assert.equal(readPrefs(PRACTICE_KEY,[])[3].name,'approved change');
+$('presetName').value='練習 3';savePractice();confirmSave();
 const saved=readPrefs(PRACTICE_KEY,[]);assert.equal(saved.length,4);assert.deepEqual(saved[3].mask,[false,false,false]);
 $('presetName').value='draft';renderPresets();assert.equal($('presetName').value,'draft');renderPresets(3,true);assert.equal($('presetName').value,'練習 3');
 for(let i=0;i<4;i++){$('presetSlot').value=String(i);$('bpm').value='280';$('instrumentPreset').value='';loadPractice();assert.equal(n('bpm'),70+i);assert.equal($('instrumentPreset').value,'horn');assert.deepEqual(chordMask,[false,false,false]);assert.equal($('metroMute').checked,i%2===0);assert.equal($('presetName').value,'練習 '+i)}
-failWrite=true;const prior=stored.get(PRACTICE_KEY);$('presetName').value='unsaved';savePractice();applyPresetConfirmation();assert.equal(stored.get(PRACTICE_KEY),prior);assert.equal($('presetName').value,'unsaved');assert.equal(updates.at(-1).error,true);
+failWrite=true;const prior=stored.get(PRACTICE_KEY);$('presetName').value='unsaved';savePractice();confirmSave();assert.equal(stored.get(PRACTICE_KEY),prior);assert.equal($('presetName').value,'unsaved');assert.equal(updates.at(-1).error,true);
 for(const v of [null,42,{},[],{settings:[]},{settings:'x'}])assert.equal(validPracticePreset(v),null);
 assert(validPracticePreset({settings:{},name:'legacy'}));assert.equal(validInstrument('__proto__'),'');
 
@@ -58,6 +60,26 @@ reject(obj=>obj.slots[0].progression=[{root:0,kind:0,oct:4,just:true,adjustments
 assert.throws(()=>parsePresetBackup('{broken'));assert.throws(()=>parsePresetBackup('x'.repeat(PRESET_MAX_BYTES+1)));
 assert.throws(()=>parsePresetBackup(json.replace('"version": 1','"version": 1, "__proto__": {}')));
 const before=currentStoredPresets();const incoming=[null,changedPreset,null,null];const pending={kind:'import',before,incoming,next:mergePresetSlots(before,incoming)};stored.set(PRACTICE_KEY,JSON.stringify([saved[2],...before.slice(1)]));assert(!commitPracticeSlots(pending));assert.equal(readPrefs(PRACTICE_KEY,[])[0].name,saved[2].name);
+
+// Exhaustive occupied/empty and incoming masks (256 combinations), all mapping choices.
+let defaultCases=0,routeCases=0;
+for(let bm=0;bm<16;bm++)for(let im=1;im<16;im++){
+ const base=Array.from({length:4},(_,i)=>bm&(1<<i)?saved[i]:null),inc=Array.from({length:4},(_,i)=>im&(1<<i)?{...saved[i],name:'incoming '+i}:null);
+ const dst=defaultPresetDestinations(base,inc,'import',null),plan=planPresetDestinations(base,inc,dst);
+ const selected=dst.filter(d=>d>=0);assert.equal(new Set(selected).size,selected.length);assert.equal(selected.length,Math.min(inc.filter(Boolean).length,base.filter(p=>!p).length));assert.equal(plan.overwrites,0);
+ for(let i=0;i<4;i++){if(inc[i]&&!base[i])assert.equal(dst[i],i);if(!inc[i])assert.equal(dst[i],-1);if(base[i])assert.equal(plan.next[i],base[i])}
+ defaultCases++;
+}
+for(let bm=0;bm<16;bm++)for(let im=1;im<16;im++){
+ const base=Array.from({length:4},(_,i)=>bm&(1<<i)?saved[i]:null),inc=Array.from({length:4},(_,i)=>im&(1<<i)?{...saved[i],name:'incoming '+i}:null);
+ for(let code=0;code<625;code++){let q=code;const dst=Array.from({length:4},()=>{const v=q%5-1;q=Math.floor(q/5);return v});const assigned=dst.filter((v,i)=>v!==-1&&inc[i]),unique=new Set(assigned);const p=planPresetDestinations(base,inc,dst);assert.equal(p.valid,assigned.length>0&&unique.size===assigned.length);if(p.valid){assert.equal(p.overwrites,[...unique].filter(d=>base[d]).length);for(let d=0;d<4;d++){const source=dst.findIndex((v,i)=>v===d&&inc[i]);assert.equal(p.next[d],source<0?base[d]:inc[source])}}routeCases++}
+}
+const emptyBank=[saved[0],null,saved[2],null],incomingSave=[saved[1],null,null,null];assert.equal(defaultPresetDestinations(emptyBank,incomingSave,'save',0)[0],1);
+assert.equal(defaultPresetDestinations(saved,incomingSave,'save',0)[0],0);
+assert(!planPresetDestinations(emptyBank,incomingSave,[99,-1,-1,-1]).valid);
+stored.set(PRACTICE_KEY,JSON.stringify(emptyBank));practicePresets=emptyBank;renderPresets(0,true);$('presetName').value='Save as';savePractice();assert.equal(presetPending.destinations[0],1);applyPresetConfirmation();assert(!presetPending);assert.equal(practicePresets[0].name,saved[0].name);assert.equal(practicePresets[1].name,'Save as');assert.equal(selectedPracticeSlot(),1);
+const beforeMove=stored.get(PRACTICE_KEY);$('presetName').value='Save elsewhere';savePractice();presetPending.destinations[1]=2;applyPresetConfirmation();assert.equal(presetPending.phase,'review');assert.equal(stored.get(PRACTICE_KEY),beforeMove);backPresetConfirmation();assert.equal(presetPending.phase,'choose');presetPending.destinations[1]=3;applyPresetConfirmation();assert.equal(readPrefs(PRACTICE_KEY,[])[3].name,'Save elsewhere');assert.equal(readPrefs(PRACTICE_KEY,[])[1].name,'Save as');
+console.log('PASS '+defaultCases+' default assignment cases and '+routeCases+' routing combinations; save-as, review and back');
 console.log('PASS 8 instrument mappings; 4-slot save/load; overwrite confirm/cancel; numeric boundary and blank edit; versioned JSON round-trip, merge, legacy; '+invalid+' invalid schemas rejected; write failure and concurrent change protected');
 
 `,ctx);

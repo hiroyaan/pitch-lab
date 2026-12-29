@@ -1,6 +1,6 @@
 # Pitch Lab — by hiroyaan
 
-[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.5.0
+[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.5.1
 
 A browser-based music practice tool for players, teachers, trainers and conductors. No installation or app account required.
 
@@ -84,3 +84,13 @@ Run `node tests/keyboard-gestures.cjs` for the deterministic gesture regression.
 - Existing v2.4.3 presets remain readable. Write failures and detected conflicting updates do not overwrite saved data. JSON files stay on the user's device.
 
 Run `node tests/preset.cjs` and the full existing Node suite. The browser test at `tests/interactions.html` adds overwrite, cancel, export, import, dirty-state, storage-denial and multi-language/viewport dialog checks. Test in a dedicated browser profile.
+
+## Version 2.5.1: choose preset destinations
+
+- Every ordinary save opens a destination chooser. Empty slots are suggested when the selected slot is already occupied. Choose a different number to save a copy while retaining the original.
+- For JSON imports, matching empty slots are reserved first, then other available slots are suggested without duplicates. When there is no empty slot, that incoming preset defaults to Skip. Change any of the four destination choices, or skip individual entries.
+- Duplicate destinations and an all-skipped plan cannot commit. A separate final review shows the exact occupied destinations and their replacement data; return to change choices or cancel without writing anything. Every successful plan writes the same four-slot saved bank atomically.
+- Import accepts files from Files providers without relying on a filename or MIME filter; strict JSON validation and the 256 KiB limit are unchanged. FileReader is a fallback when Blob.text is unavailable. Export uses a user-triggered download, with an additional native Share / save file action when the browser supports sharing JSON files. The destination of the downloaded/shared file is controlled by the OS.
+- The backup schema remains version 1, compatible with v2.5.0. Existing storage keys and offline resources remain unchanged; cache version is updated.
+
+Run `node tests/preset.cjs` for exhaustive routing cases, and `tests/interactions.html` for browser regression including six representative iPad-size viewports, JSON round-trip and FileReader fallback. Native file sharing is tested with a simulated API; physical iPadOS/Safari and the OS Files picker require device testing.

@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),langs=['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'],layouts=[[320,568],[390,844],[568,320],[844,390],[768,1024],[1024,768],[1440,900],[1920,1080]],views=['both','tuner','metro','ref','chord','duo','conductor','record'];
 let validBank,frame,pass=0,failures=[],backup=null,errors=[],phase='';
 const keys=['pitchlab-settings-v1','pitchlab-locale-v1','pitchlab-chord-v1','pitchlab-practice-v1','pitchlab-practice-slot-v1','pitchlab-progression-v1'];
-const url=new URL('../index.html?lang=ja',location.href),revision='v2.5.0';
+const url=new URL('../index.html?lang=ja',location.href),revision='v2.5.1';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),doc=()=>frame.contentDocument,win=()=>frame.contentWindow,el=id=>doc().getElementById(id);
 function check(ok,msg){ok?pass++:failures.push(phase+' · '+msg);if(!ok)$('result').textContent=failures.slice(-50).join('\n')}
 function info(t){$('status').textContent=t+' · '+pass+' passed, '+failures.length+' failed'}
@@ -10,7 +10,10 @@ function read(key){return JSON.parse(localStorage.getItem(key)||'null')}
 function backupStorage(){backup=new Map(keys.map(k=>[k,localStorage.getItem(k)]));keys.forEach(k=>localStorage.removeItem(k))}
 function restoreStorage(){if(backup){for(const [k,value] of backup)value===null?localStorage.removeItem(k):localStorage.setItem(k,value);backup=null}}
 function click(id){const e=typeof id==='string'?el(id):id;check(!!e&&!e.disabled,'enabled '+(e?.id||e?.textContent?.slice(0,40)));if(e&&!e.disabled)e.click()}
-function savePreset(){click('presetSave');if(el('presetConfirmDialog').open)click('presetConfirmApply')}
+function confirmPreset(){for(let j=0;j<2&&el('presetConfirmDialog').open;j++)click('presetConfirmApply')}
+function savePreset(){const source=+el('presetSlot').value;click('presetSave');if(el('presetConfirmDialog').open){route(source,source);confirmPreset()}}
+function route(source,dest){const e=el('presetDest'+source);check(!!e,'destination control '+source);if(e)change(e.id,dest)}
+function chooseImport(destinations){for(const [source,dest] of Object.entries(destinations))route(+source,dest)}
 function change(id,value){const e=el(id);e.focus();e.value=String(value);e.dispatchEvent(new (win().Event)(e.type==='range'?'input':'change',{bubbles:true}));e.blur()}
 function checked(id,value){const e=el(id);if(e.checked!==value)click(e);check(e.checked===value,id+' checkbox state')}
 function open(id){const e=el(id);if(e&&!e.open)e.querySelector('summary').click()}
@@ -19,7 +22,7 @@ function* ancestors(e){for(let x=e.parentElement;x;x=x.parentElement)yield x}
 async function render(){await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}
 async function until(fn,ms=3000){let end=performance.now()+ms;while(!fn()&&performance.now()<end)await sleep(35);return fn()}
 async function load(w,h){if(frame)frame.remove();frame=document.createElement('iframe');frame.width=w;frame.height=h;frame.style.width=w+'px';frame.style.height=h+'px';frame.src=url.href;const p=new Promise((resolve,reject)=>{frame.onload=resolve;setTimeout(()=>reject(Error('iframe load timeout')),12000)});$('frames').replaceChildren(frame);await p;await render();doc().documentElement.style.scrollBehavior='auto';win().addEventListener('error',e=>errors.push(e.message));win().addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));if(!doc().querySelector('.footer-version')?.textContent.includes(revision))throw Error('Expected '+revision+'; stale app')}
-async function reload(){const p=new Promise((resolve,reject)=>{frame.onload=resolve;setTimeout(()=>reject(Error('reload timeout')),12000)});frame.contentWindow.location.reload();await p;await render();doc().documentElement.style.scrollBehavior='auto'}
+async function reload(){const p=new Promise((resolve,reject)=>{frame.onload=resolve;setTimeout(()=>reject(Error('reload timeout')),12000)});frame.contentWindow.location.reload();await p;await render();doc().documentElement.style.scrollBehavior='auto';win().addEventListener('error',e=>errors.push(e.message));win().addEventListener('unhandledrejection',e=>errors.push(String(e.reason)))}
 async function size(w,h){frame.width=w;frame.height=h;frame.style.width=w+'px';frame.style.height=h+'px';await render();await render()}
 function viewFast(v){if(visible(el('compactView')))change('compactView',v);else click(doc().querySelector('[data-view="'+v+'"].selected, .mode-switch [data-view="'+v+'"]'));check(el('workspace').dataset.view===v,'view '+v)}
 async function view(v){viewFast(v);await render()}
@@ -46,7 +49,7 @@ async function practice(){
  localStorage.setItem(keys[3],JSON.stringify([saved[0],null,42,{name:'<b>not markup</b>',settings:saved[3].settings,chord:saved[3].chord}]));await reload();open('layoutSetup');open('practiceSettings');change('presetSlot',1);check(el('presetLoad').disabled,'empty slot disabled');change('presetSlot',2);check(el('presetLoad').disabled,'malformed slot disabled');change('presetSlot',3);check(el('presetSlot').selectedOptions[0].textContent.includes('<b>not markup</b>'),'literal safe text name');click('presetLoad');check(el('instrumentPreset').value==='','legacy unknown instrument not mislabelled');
 }
 async function presetFeatures(){
- phase='v2.5.0 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
+ phase='v2.5.1 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
  const bank=()=>localStorage.getItem(keys[3]),cards=()=>[...doc().querySelectorAll('#presetCards [data-preset-index]')],dirty=()=>el('presetDirty').dataset.state,dialog=()=>el('presetConfirmDialog').open;
  const name=v=>{el('presetName').value=v;el('presetName').dispatchEvent(new (win().Event)('input',{bubbles:true}))};
  function checkBank(before,msg){check(bank()===before,msg)}
@@ -55,7 +58,7 @@ async function presetFeatures(){
  name('Draft 250');check(dirty()==='dirty','name edits dirty');click(cards()[1]);click(cards()[0]);check(el('presetName').value==='Draft 250','slot switch retains name draft');click('presetLoad');check(dirty()==='saved','load clears draft');
  change('bpm',151);check(dirty()==='dirty','tempo edits dirty');name('新しい名前 <b>');const before=bank();click('presetSave');check(dialog(),'overwrite modal opens');checkBank(before,'no write before confirm');check(el('presetConfirmPreview').textContent.includes(validBank[0].name)&&el('presetConfirmPreview').textContent.includes('新しい名前 <b>'),'literal before and after preview');check(doc().activeElement===el('presetConfirmCancel'),'cancel receives focus');click('presetConfirmCancel');check(!dialog(),'cancel closes modal');checkBank(before,'cancel no write');check(dirty()==='dirty','cancel preserves unsaved edits');
  click('presetSave');el('presetConfirmDialog').dispatchEvent(new (win().Event)('cancel',{cancelable:true}));check(!dialog(),'Escape cancel closes');checkBank(before,'Escape no write');
- click('presetSave');click('presetConfirmApply');check(read(keys[3])[0].name==='新しい名前 <b>'&&read(keys[3])[0].settings.bpm==='151','confirmed overwrite commits');check(dirty()==='saved','save clears dirty flag');check(JSON.stringify(read(keys[3]).slice(1))===JSON.stringify(validBank.slice(1)),'other three slots unchanged');
+ click('presetSave');click('presetConfirmApply');check(el('presetConfirmPreview').dataset.phase==='review','overwrite separate final review');checkBank(before,'review no write');click('presetConfirmApply');check(read(keys[3])[0].name==='新しい名前 <b>'&&read(keys[3])[0].settings.bpm==='151','confirmed overwrite commits');check(dirty()==='saved','save clears dirty flag');check(JSON.stringify(read(keys[3]).slice(1))===JSON.stringify(validBank.slice(1)),'other three slots unchanged');
  const baseline=bank();name('unsaved only');
  let blob,filename;const create=win().URL.createObjectURL,ac=win().HTMLAnchorElement.prototype.click;
  win().URL.createObjectURL=function(b){blob=b;return create.call(this,b)};win().HTMLAnchorElement.prototype.click=function(){filename=this.download};
@@ -65,13 +68,60 @@ async function presetFeatures(){
  const invalid=['{',JSON.stringify({...saved,version:99}),JSON.stringify({...saved,slots:[null,null,null,null]}),'x'.repeat(262145),JSON.stringify({...saved,slots:[{...saved.slots[0],settings:{...saved.slots[0].settings,bpm:'9999'}},...saved.slots.slice(1)]})];
  for(let i=0;i<invalid.length;i++){await importFile(invalid[i]);check(!dialog()&&el('presetMessage').classList.contains('error'),'invalid file rejected '+i);checkBank(baseline,'invalid import atomic '+i)}
  const incoming={...saved,slots:[{...saved.slots[0],name:'Imported A'},null,{...saved.slots[2],name:'Imported C'},null]},payload=JSON.stringify(incoming),live=el('bpm').value;
- await importFile(payload);check(dialog(),'valid file preview');checkBank(baseline,'import confirmation before write');check(el('presetConfirmPreview').textContent.includes('Imported A')&&el('presetConfirmPreview').textContent.includes('Imported C'),'import preview both slots');click('presetConfirmCancel');checkBank(baseline,'cancel import preserved data');
+ await importFile(payload);check(dialog(),'valid file preview');check(el('presetDest0').value==='-1'&&el('presetDest2').value==='-1'&&el('presetConfirmApply').disabled,'full bank defaults to skip');chooseImport({0:0,2:0});check(el('presetConfirmApply').disabled,'duplicate blocked');chooseImport({2:2});check(!el('presetConfirmApply').disabled,'unique destinations allowed');checkBank(baseline,'import confirmation before write');check(el('presetConfirmPreview').textContent.includes('Imported A')&&el('presetConfirmPreview').textContent.includes('Imported C'),'import preview both slots');click('presetConfirmCancel');checkBank(baseline,'cancel import preserved data');
  const proto=win().Storage.prototype,orig=proto.setItem;
- await importFile(payload);proto.setItem=function(k,v){if(k===keys[3])throw new (win().DOMException)('QA quota','QuotaExceededError');return orig.call(this,k,v)};try{click('presetConfirmApply');checkBank(baseline,'failed import atomic');check(el('presetMessage').classList.contains('error'),'import write failure displays error')}finally{proto.setItem=orig}
- await importFile(payload);click('presetConfirmApply');const received=read(keys[3]);check(received[0].name==='Imported A'&&received[2].name==='Imported C','import replaced confirmed slots');check(JSON.stringify(received[1])===JSON.stringify(saved.slots[1])&&JSON.stringify(received[3])===JSON.stringify(saved.slots[3]),'null slots preserve saved content');check(el('bpm').value===live&&el('presetName').value==='unsaved only','import leaves live settings and draft');check(!el('globalStatus').classList.contains('active'),'import does not autoplay');
+ await importFile(payload);chooseImport({0:0,2:2});click('presetConfirmApply');proto.setItem=function(k,v){if(k===keys[3])throw new (win().DOMException)('QA quota','QuotaExceededError');return orig.call(this,k,v)};try{click('presetConfirmApply');checkBank(baseline,'failed import atomic');check(el('presetMessage').classList.contains('error'),'import write failure displays error')}finally{proto.setItem=orig}
+ await importFile(payload);chooseImport({0:0,2:2});click('presetConfirmApply');checkBank(baseline,'final review no write');click('presetConfirmBack');check(el('presetDest0').value==='0'&&el('presetDest2').value==='2','back retains routes');confirmPreset();const received=read(keys[3]);check(received[0].name==='Imported A'&&received[2].name==='Imported C','import replaced confirmed slots');check(JSON.stringify(received[1])===JSON.stringify(saved.slots[1])&&JSON.stringify(received[3])===JSON.stringify(saved.slots[3]),'null slots preserve saved content');check(el('bpm').value===live&&el('presetName').value==='unsaved only','import leaves live settings and draft');check(!el('globalStatus').classList.contains('active'),'import does not autoplay');
  click('presetLoad');check(el('presetName').value==='Imported A'&&dirty()==='saved','imported slot load');
- name('conflicting update');click('presetSave');const external=JSON.stringify(received.map((p,i)=>i===3?{...p,name:'External tab'}:p));localStorage.setItem(keys[3],external);click('presetConfirmApply');checkBank(external,'concurrent update not lost');check(el('presetMessage').classList.contains('error'),'conflict reported');
+ name('conflicting update');click('presetSave');const external=JSON.stringify(received.map((p,i)=>i===3?{...p,name:'External tab'}:p));localStorage.setItem(keys[3],external);confirmPreset();checkBank(external,'concurrent update not lost');check(el('presetMessage').classList.contains('error'),'conflict reported');
  await reload();open('layoutSetup');open('practiceSettings');check(cards()[3].textContent.includes('External tab'),'import and external update survive reload');click('presetLoad');
+}
+async function tabletFiles(){
+ const bank=()=>localStorage.getItem(keys[3]),dialog=()=>el('presetConfirmDialog').open,clone=o=>JSON.parse(JSON.stringify(o));
+ const tablets=[[768,1024],[1024,768],[834,1194],[1194,834],[1024,1366],[1366,1024]];
+ const original=clone(validBank);
+ async function sendFile(text,useReader=false){
+   const dt=new (win().DataTransfer)();dt.items.add(new (win().File)([text],'PitchLab-presets.json',{type:'application/octet-stream'}));
+   const proto=win().Blob.prototype,desc=Object.getOwnPropertyDescriptor(proto,'text');
+   if(useReader)Object.defineProperty(proto,'text',{value:undefined,configurable:true,writable:true});
+   try{el('presetFile').files=dt.files;el('presetFile').dispatchEvent(new (win().Event)('change',{bubbles:true}));check(await until(()=>!el('presetImport').disabled),'file read completed');await render()}finally{if(useReader&&desc)Object.defineProperty(proto,'text',desc)}
+ }
+ for(const [w,h] of tablets){
+  phase='tablet file round-trip '+w+'×'+h;
+  // Two occupied and two vacant slots; matching vacant slot has priority.
+  localStorage.setItem(keys[3],JSON.stringify([original[0],null,original[2],null]));await reload();await size(w,h);open('layoutSetup');open('practiceSettings');change('presetSlot',0);click('presetLoad');
+  const before=bank(),oldBpm=el('bpm').value,payload=JSON.stringify({format:'pitch-lab-presets',version:1,slots:[{...original[0],name:'Collision A'},{...original[1],name:'Own empty B'},{...original[2],name:'Collision C'},null]});
+  await sendFile(payload,w===834||w===1194);check(dialog(),'valid file imported for preview');check(bank()===before,'preview does not write');
+  check(el('presetDest0').value==='3'&&el('presetDest1').value==='1'&&el('presetDest2').value==='-1','safe default preserves matching empty slot, allocates remaining empty, skips overflow');
+  for(let source=0;source<3;source++)hit(el('presetDest'+source),'tablet destination');
+  route(0,1);check(el('presetConfirmApply').disabled,'duplicate destination disabled');route(0,3);check(!el('presetConfirmApply').disabled,'duplicate repaired');
+  // Overwriting another occupied destination still requires its own second confirmation.
+  route(0,2);click('presetConfirmApply');check(el('presetConfirmPreview').dataset.phase==='review'&&bank()===before,'review other occupied slot without mutation');click('presetConfirmBack');check(el('presetDest0').value==='2','back restores other-slot choice');route(0,3);click('presetConfirmApply');
+  check(!dialog(),'new slots import without overwrite review');let imported=read(keys[3]);check(imported[0].name===original[0].name&&imported[2].name===original[2].name&&imported[1].name==='Own empty B'&&imported[3].name==='Collision A','remap and skip preserve old presets');check(el('bpm').value===oldBpm,'no live setting change');
+  // All full: save-as can select another occupied slot, and cancel at final review.
+  el('presetName').value='Save as from tablet';el('presetName').dispatchEvent(new (win().Event)('input',{bubbles:true}));const prior=bank();
+  click('presetSave');check(el('presetDest0').value==='0','no empty slot defaults to selected source');route(0,1);click('presetConfirmApply');check(bank()===prior,'save-as overwrite review no mutation');click('presetConfirmCancel');check(bank()===prior,'save-as cancelled');
+  // Make destination vacant and verify ordinary save-as default and source preserved.
+  const sparse=read(keys[3]);sparse[1]=null;localStorage.setItem(keys[3],JSON.stringify(sparse));await reload();open('layoutSetup');open('practiceSettings');change('presetSlot',0);click('presetLoad');el('presetName').value='Save as from tablet';el('presetName').dispatchEvent(new (win().Event)('input',{bubbles:true}));
+  click('presetSave');check(el('presetDest0').value==='1','save-as defaults to empty');click('presetConfirmApply');check(el('presetSlot').value==='1'&&el('presetDirty').dataset.state==='saved','save-as selects new saved slot');check(read(keys[3])[0].name===original[0].name&&read(keys[3])[1].name==='Save as from tablet','save-as source unchanged');
+  let blob,filename;const create=win().URL.createObjectURL,ac=win().HTMLAnchorElement.prototype.click;
+  win().URL.createObjectURL=function(b){blob=b;return create.call(this,b)};win().HTMLAnchorElement.prototype.click=function(){filename=this.download};
+  try{click('presetExport')}finally{win().URL.createObjectURL=create;win().HTMLAnchorElement.prototype.click=ac}
+  check(blob&&filename.endsWith('.json'),'download generated on tablet viewport');const json=await blob.text();check(JSON.stringify(JSON.parse(json).slots)===bank(),'download saved bank exact');
+  // Re-import the generated file; skip everything except slot 1, which is moved to slot 3.
+  await sendFile(json);check(dialog()&&el('presetConfirmApply').disabled,'exported file parses; full bank skipped by default');
+  for(let i=0;i<4;i++)route(i,-1);route(1,3);const original3=bank();click('presetConfirmApply');check(bank()===original3,'round trip review no write');click('presetConfirmApply');check(read(keys[3])[3].name==='Save as from tablet','round trip remap writes chosen slot');
+  info(phase);
+ }
+ phase='native file share API';const nav=win().navigator,props=['share','canShare'].map(k=>[k,Object.getOwnPropertyDescriptor(nav,k)]);let data=null;
+ try{
+  Object.defineProperty(nav,'canShare',{configurable:true,value:d=>d.files?.length===1&&d.files[0].name.endsWith('.json')});
+  Object.defineProperty(nav,'share',{configurable:true,value:async d=>{data=d}});
+  // On supported browsers the button is exposed by feature detection; emulate the optional API here.
+  el('presetShareFile').hidden=false;const before=bank();click('presetShareFile');check(await until(()=>!!data),'file passed to native share API');check(data.files[0].type==='application/json','native share JSON MIME');check(JSON.stringify(JSON.parse(await data.files[0].text()).slots)===before,'share contains exact bank');check(bank()===before,'share does not mutate saved data');
+  Object.defineProperty(nav,'share',{configurable:true,value:async()=>{throw new (win().DOMException)('cancel','AbortError')}});click('presetShareFile');await render();check(bank()===before,'share cancel safe');
+ }finally{for(const [k,d] of props)d?Object.defineProperty(nav,k,d):delete nav[k];el('presetShareFile').hidden=true}
+ await size(1440,900);await reload();open('layoutSetup');open('practiceSettings');
 }
 async function functional(){
  phase='tuner controls';await view('tuner');expose();change('calibration',443);change('transpose',9);change('temperament','-13.686286');change('targetMode','lock');change('lockNote',3);change('lockOctave',5);check(el('referenceNote').value==='3'&&el('referenceOctave').value==='5','locked target sync');for(const mode of ['fast','precision','sensitive','standard']){change('analysisMode',mode);check(el('analysisMode').value===mode,'analysis '+mode)}
@@ -87,9 +137,9 @@ async function geometry(){
  const seen=new Set();
  for(const [w,h] of layouts){await size(w,h);for(const lang of langs){
    phase='layout '+w+'×'+h+' '+lang;open('layoutSetup');change('languageSelect',lang);open('practiceSettings');check(el('practiceSettings').open,'preset panel reachable');
-   for(const e of doc().querySelectorAll('#layoutSetup select,#layoutSetup input,#practiceSettings button,#practiceSettings summary')){hit(e,'preset');if(visible(e))seen.add(e.id||'preset-summary')}
+   for(const e of doc().querySelectorAll('#layoutSetup select,#layoutSetup input:not(#presetFile),#practiceSettings button,#practiceSettings summary')){hit(e,'preset');if(visible(e))seen.add(e.id||'preset-summary')}
    check(doc().documentElement.scrollWidth<=doc().documentElement.clientWidth+1,'setup no horizontal overflow');
-   click('presetSave');check(el('presetConfirmDialog').open,'overwrite dialog opens');if(el('presetConfirmDialog').open){hit(el('presetConfirmCancel'),'dialog');hit(el('presetConfirmApply'),'dialog');const d=el('presetConfirmDialog');check(d.scrollWidth<=d.clientWidth+1,'dialog no horizontal overflow');click('presetConfirmCancel')}
+   click('presetSave');check(el('presetConfirmDialog').open,'save destination opens');if(el('presetConfirmDialog').open){const source=+el('presetSlot').value;hit(el('presetDest'+source),'destination');hit(el('presetConfirmCancel'),'dialog');hit(el('presetConfirmApply'),'dialog');const d=el('presetConfirmDialog');check(d.scrollWidth<=d.clientWidth+1,'dialog no horizontal overflow');click('presetConfirmApply');if(d.open&&el('presetConfirmPreview').dataset.phase==='review'){hit(el('presetConfirmBack'),'review back');hit(el('presetConfirmCancel'),'review');hit(el('presetConfirmApply'),'review');click('presetConfirmCancel')}else if(d.open)click('presetConfirmCancel')}
    // Keep the dock's usual positioning for testing each practice view.
    if(el('practiceSettings').open)el('practiceSettings').querySelector('summary').click();
    for(const v of ['tuner','metro','ref','chord','conductor','record']){viewFast(v);for(const id of ['tunerBasic','metroBasic','voiceAdjustPanel','keyboardPanel','beatPanel','progressionPanel'])if(visible(el(id)))open(id);if(visible(doc().querySelector('.advanced'))&&!doc().querySelector('.advanced').open)doc().querySelector('.advanced summary').click();
@@ -102,6 +152,6 @@ async function geometry(){
  }}
  check(seen.has('presetName')&&seen.has('instrumentPreset')&&seen.has('conductBpm')&&seen.has('keyboardOne'),'control inventory includes all critical forms');return seen.size
 }
-$('run').onclick=async()=>{$('run').disabled=true;pass=0;failures=[];errors=[];backupStorage();try{await load(1440,900);await practice();await presetFeatures();info('Preset tests finished');await functional();info('Functional tests finished');const controls=await geometry();check(errors.length===0,'no uncaught exceptions: '+errors.join('; '));$('status').textContent=(failures.length?'FAIL':'PASS')+': '+pass+' checks; Failures: '+failures.length+'; '+controls+' unique control identifiers; '+layouts.length+' layouts / '+langs.length+' languages';$('result').textContent=failures.join('\n')||'All recorded assertions passed.'}catch(e){$('status').textContent='ERROR: '+e.message+' at '+phase+' · '+pass+' passed, '+failures.length+' failed';$('result').textContent=failures.join('\n')+'\n'+e.stack}finally{if(frame)frame.remove();restoreStorage();$('run').disabled=false}};
+$('run').onclick=async()=>{$('run').disabled=true;pass=0;failures=[];errors=[];backupStorage();try{await load(1440,900);await practice();await presetFeatures();await tabletFiles();info('Preset and tablet file tests finished');await functional();info('Functional tests finished');const controls=await geometry();check(errors.length===0,'no uncaught exceptions: '+errors.join('; '));$('status').textContent=(failures.length?'FAIL':'PASS')+': '+pass+' checks; Failures: '+failures.length+'; '+controls+' unique control identifiers; '+layouts.length+' layouts / '+langs.length+' languages';$('result').textContent=failures.join('\n')||'All recorded assertions passed.'}catch(e){$('status').textContent='ERROR: '+e.message+' at '+phase+' · '+pass+' passed, '+failures.length+' failed';$('result').textContent=failures.join('\n')+'\n'+e.stack}finally{if(frame)frame.remove();restoreStorage();$('run').disabled=false}};
 window.addEventListener('pagehide',restoreStorage);
 </script></body></html>
