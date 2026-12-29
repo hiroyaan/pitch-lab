@@ -1,6 +1,6 @@
 # Pitch Lab — by hiroyaan
 
-[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.4.3
+[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.5.0
 
 A browser-based music practice tool for players, teachers, trainers and conductors. No installation or app account required.
 
@@ -73,3 +73,14 @@ Run `node tests/keyboard-gestures.cjs` for the deterministic gesture regression.
 - Keep active forms open across viewport changes and avoid dock overlap in mobile portrait; preserve unsaved name when storage fails.
 - Guard numeric reads during editing, persist chord voice selection (including all muted), and repair chord-target return history.
 - Run the existing Node regression suite and open `tests/interactions.html` for preset storage, validation, responsive hit tests and functional interaction checks; the test backs up and restores the practice data. Run in a separate browser profile when possible.
+
+## Version 2.5.0: practice preset management
+
+- Four saved-slot cards show instrument, A4, BPM, meter, chord and tuning system.
+- Review old and new values before overwriting; cancel preserves both stored settings and the current draft.
+- The status reports whether the selected slot is empty, matches saved settings, or has unsaved changes.
+- Export a local JSON backup of saved slots (`format: pitch-lab-presets`, schema `version: 1`, four `slots`). No recordings, device microphone correction or unsaved edits are exported.
+- Import validates the complete file (maximum 256 KiB) before previewing it. Confirm to write the bank once; null slots preserve existing slots. Import does not activate the settings—use Load.
+- Existing v2.4.3 presets remain readable. Write failures and detected conflicting updates do not overwrite saved data. JSON files stay on the user's device.
+
+Run `node tests/preset.cjs` and the full existing Node suite. The browser test at `tests/interactions.html` adds overwrite, cancel, export, import, dirty-state, storage-denial and multi-language/viewport dialog checks. Test in a dedicated browser profile.
