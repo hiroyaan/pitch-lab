@@ -94,3 +94,11 @@ Run `node tests/preset.cjs` and the full existing Node suite. The browser test a
 - The backup schema remains version 1, compatible with v2.5.0. Existing storage keys and offline resources remain unchanged; cache version is updated.
 
 Run `node tests/preset.cjs` for exhaustive routing cases, and `tests/interactions.html` for browser regression including six representative iPad-size viewports, JSON round-trip and FileReader fallback. Native file sharing is tested with a simulated API; physical iPadOS/Safari and the OS Files picker require device testing.
+
+## Version 2.5.2: keep screen on and resume after interruption
+
+- The shared Keep screen on control appears in the header and between Large display and Stop all in the practice dock. Both controls show the same active, pending, failed or unsupported state. A released lock is requested again on return when still enabled.
+- Practice audio resumes after browser/OS suspension when permitted. The metronome preserves BPM, meter and subdivision, discards missed clicks, and starts a fresh measure if its clock was interrupted. A closed output context is rebuilt for currently active sounds.
+- When automatic resume is blocked, the resume control provides a direct user gesture. A microphone whose track ended must be started again; no new permission is requested automatically. Explicit Stop all, actual page exit and a fresh reload never restart audio.
+- Rehearsal continuation during device lock/backgrounding is not guaranteed by browsers or operating systems. Use Keep screen on during rehearsals; the battery/OS may still override it.
+- Run `node tests/lifecycle.cjs` and `tests/interactions.html` for scheduler, wake-lock lifecycle, real Web Audio suspend/resume, closed-context recovery, and multi-language responsive tests. Native screen lock and hardware playback/input behavior require testing on actual devices.

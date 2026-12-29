@@ -73,7 +73,7 @@ let backCandidate=null,backCandidateCount=0,refMode='back',refTarget=null,backLa
 const a4=()=>442,offset=()=>0,selectedMidi=()=>69,measurementFrequency=m=>midiToHz(m,442);
 const values={smoothing:0,tolerance:2,refVolume:25},elems=new Map();
 const $=id=>{if(!elems.has(id))elems.set(id,{value:id==='targetMode'?'auto':id==='analysisMode'?'standard':'',style:{},parentElement:{}});return elems.get(id)};
-const n=id=>values[id],fmt=x=>String(x),labelMidi=x=>String(x);function LT(){}function showQuality(){}function drawTunerNote(){}function drawGauge(){}function retuneRef(f){frequency=f}function setRefGain(g){gain=g}function measure(){}function renderBeats(){}function tickProgression(){}function drawHistory(){}function updatePracticeDisplay(){}function requestAnimationFrame(){}
+const n=id=>values[id],fmt=x=>String(x),labelMidi=x=>String(x);function LT(){}function showQuality(){}function drawTunerNote(){}function drawGauge(){}function retuneRef(f){frequency=f}function setRefGain(g){gain=g}function lifecycleFrame(){}function measure(){}function renderBeats(){}function tickProgression(){}function drawHistory(){}function updatePracticeDisplay(){}function requestAnimationFrame(){}
 setReading(460,.99,10);assert.equal(gain,0);setReading(460,.99,20);assert(Math.abs(frequency-midiToHz(70,442))<1e-8);assert(gain>0);
 $('targetMode').value='lock';setReading(460,.99,40);setReading(460,.99,50);assert.equal(frequency,442);
 loop(601);assert.equal(gain,0);assert.equal(refTarget,null);

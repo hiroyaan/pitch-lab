@@ -12,7 +12,7 @@ const param=()=>({value:0,setTargetAtTime(v){this.target=v}});
 const performance={now:()=>10},a4=()=>442,n=()=>25,master={},pickedRef=()=>442,measurementFrequency=()=>442,hzToMidi=()=>69,offset=()=>0,labelMidi=()=> 'A4';
 function LT(e,t){e.textContent=t}function LM(e,t){e.textContent=t}function setButton(e,t){e.textContent=t}
 function message(id,t,error){$(id).textContent=t;$(id).error=!!error}function status(id,t){$(id).textContent=t}
-function updateLabels(){}function updatePracticeDisplay(){}function resetAnalysis(){}function clearHistory(){}function clearReading(){data=null}function showLevel(){}function stopStudio(){}function stopChord(){}
+function observeAudioContext(){}function resetInterruptedInput(){}function syncRecoveryUI(){}function updateLabels(){}function updatePracticeDisplay(){}function resetAnalysis(){}function clearHistory(){}function clearReading(){data=null}function showLevel(){}function stopStudio(){}function stopChord(){}
 function makeStream(){const callbacks={};const track={readyState:'live',stop(){this.readyState='ended'},addEventListener(k,f){callbacks[k]=f},end(){this.readyState='ended';callbacks.ended?.()}};return {track,getTracks:()=>[track],getAudioTracks:()=>[track],clone:makeStream}}
 class MicContext{constructor(){this.state='suspended';this.sampleRate=48000;contexts.push(this)}async resume(){this.state='running'}async close(){this.state='closed'}createMediaStreamSource(){return {connect(){},disconnect(){}}}createAnalyser(){return {}}}
 const window={AudioContext:MicContext};

@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),langs=['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'],layouts=[[320,568],[390,844],[568,320],[844,390],[768,1024],[1024,768],[1440,900],[1920,1080]],views=['both','tuner','metro','ref','chord','duo','conductor','record'];
 let validBank,frame,pass=0,failures=[],backup=null,errors=[],phase='';
 const keys=['pitchlab-settings-v1','pitchlab-locale-v1','pitchlab-chord-v1','pitchlab-practice-v1','pitchlab-practice-slot-v1','pitchlab-progression-v1'];
-const url=new URL('../index.html?lang=ja',location.href),revision='v2.5.1';
+const url=new URL('../index.html?lang=ja',location.href),revision='v2.5.2';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),doc=()=>frame.contentDocument,win=()=>frame.contentWindow,el=id=>doc().getElementById(id);
 function check(ok,msg){ok?pass++:failures.push(phase+' · '+msg);if(!ok)$('result').textContent=failures.slice(-50).join('\n')}
 function info(t){$('status').textContent=t+' · '+pass+' passed, '+failures.length+' failed'}
@@ -49,7 +49,7 @@ async function practice(){
  localStorage.setItem(keys[3],JSON.stringify([saved[0],null,42,{name:'<b>not markup</b>',settings:saved[3].settings,chord:saved[3].chord}]));await reload();open('layoutSetup');open('practiceSettings');change('presetSlot',1);check(el('presetLoad').disabled,'empty slot disabled');change('presetSlot',2);check(el('presetLoad').disabled,'malformed slot disabled');change('presetSlot',3);check(el('presetSlot').selectedOptions[0].textContent.includes('<b>not markup</b>'),'literal safe text name');click('presetLoad');check(el('instrumentPreset').value==='','legacy unknown instrument not mislabelled');
 }
 async function presetFeatures(){
- phase='v2.5.1 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
+ phase='v2.5.2 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
  const bank=()=>localStorage.getItem(keys[3]),cards=()=>[...doc().querySelectorAll('#presetCards [data-preset-index]')],dirty=()=>el('presetDirty').dataset.state,dialog=()=>el('presetConfirmDialog').open;
  const name=v=>{el('presetName').value=v;el('presetName').dispatchEvent(new (win().Event)('input',{bubbles:true}))};
  function checkBank(before,msg){check(bank()===before,msg)}
@@ -123,6 +123,34 @@ async function tabletFiles(){
  }finally{for(const [k,d] of props)d?Object.defineProperty(nav,k,d):delete nav[k];el('presetShareFile').hidden=true}
  await size(1440,900);await reload();open('layoutSetup');open('practiceSettings');
 }
+async function lifecycleTest(){
+ phase='screen lock and audio lifecycle';await view('metro');open('metroBasic');change('bpm',137);change('beats',4);change('rhythm','1');checked('metroMute',true);
+ const d=doc(),w=win(),native=w.AudioContext,contexts=[],sentinels=[];let fake='visible',deny=false,pending=false,grant=null;
+ const desc=Object.getOwnPropertyDescriptor(d,'visibilityState'),wakeDesc=Object.getOwnPropertyDescriptor(w.navigator,'wakeLock');
+ Object.defineProperty(d,'visibilityState',{configurable:true,get:()=>fake});
+ function changeVis(v){fake=v;d.dispatchEvent(new w.Event('visibilitychange'))}
+ function makeLock(){const s=new w.EventTarget();s.released=false;s.release=async()=>{if(!s.released){s.released=true;s.dispatchEvent(new w.Event('release'))}};sentinels.push(s);return s}
+ Object.defineProperty(w.navigator,'wakeLock',{configurable:true,value:{request:async()=>{if(deny)throw Error('permission denied');if(pending)return new Promise(r=>grant=r);return makeLock()}}});
+ w.AudioContext=class extends native{constructor(...args){super(...args);contexts.push(this)}};
+ try{
+  check(el('focusBtn').nextElementSibling===el('dockWakeBtn')&&el('dockWakeBtn').nextElementSibling===el('globalStop'),'dock order');
+  click('dockWakeBtn');check(await until(()=>el('wakeBtn').dataset.wakeState==='active'),'wake buttons activate');check(el('dockWakeBtn').getAttribute('aria-pressed')===el('wakeBtn').getAttribute('aria-pressed'),'wake button state matches');
+  changeVis('hidden');check(sentinels[0].released&&el('wakeBtn').dataset.wakeState==='waiting','hide releases lock, retains intent');changeVis('visible');check(await until(()=>sentinels.length===2&&el('dockWakeBtn').dataset.wakeState==='active'),'wake reacquired');click('wakeBtn');check(sentinels[1].released&&el('dockWakeBtn').dataset.wakeState==='off','header disables both');
+  deny=true;click('dockWakeBtn');check(await until(()=>el('wakeBtn').dataset.wakeState==='failed'),'permission denied displayed');deny=false;pending=true;click('wakeBtn');check(await until(()=>!!grant),'pending request');click('dockWakeBtn');const stale=makeLock();grant(stale);pending=false;check(await until(()=>stale.released&&el('dockWakeBtn').dataset.wakeState==='off'),'cancelled late wake grant released');
+  click('metroBtn');check(await until(()=>el('metroState').classList.contains('live')),'metronome started');let ctx=contexts.at(-1);check(!!ctx&&ctx.state==='running','real Web Audio context running');
+  const running=()=>el('metroState').classList.contains('live')&&el('resumePanel').hidden&&!!el('beatLights').querySelector('.live');
+  for(let i=0;i<3;i++){changeVis('hidden');await ctx.suspend();check(await until(()=>!el('resumePanel').hidden&&!el('metroState').classList.contains('live')),'interruption indicated '+i);changeVis('visible');check(await until(()=>ctx.state==='running'&&running()),'automatic Web Audio and beat resume '+i);check(+el('bpm').value===137&&+el('beats').value===4,'tempo/meter preserved '+i)}
+  // Simulate browser refusing autoplay until a fresh gesture.
+  changeVis('hidden');await ctx.suspend();const resume=ctx.resume.bind(ctx);ctx.resume=()=>Promise.reject(Error('autoplay blocked'));changeVis('visible');await sleep(100);check(!el('resumePanel').hidden&&ctx.state==='suspended','blocked auto resume honestly indicated');ctx.resume=resume;click('resumeAudio');check(await until(()=>ctx.state==='running'&&running()),'manual resume works');
+  // Back/forward cache freezes the page rather than ending the practice session.
+  changeVis('hidden');w.dispatchEvent(new w.PageTransitionEvent('pagehide',{persisted:true}));await ctx.suspend();check(!el('metroBtn').disabled&&el('metroBtn').classList.contains('running'),'BFCache preserves active intent');fake='visible';w.dispatchEvent(new w.PageTransitionEvent('pageshow',{persisted:true}));check(await until(()=>ctx.state==='running'&&running()),'BFCache resumes');
+  await view('ref');change('refVolume',0);click('refBtn');check(await until(()=>el('refBtn').classList.contains('active')),'reference concurrent');
+  changeVis('hidden');await ctx.close();changeVis('visible');check(await until(()=>contexts.length===2&&contexts.at(-1).state==='running'&&running()),'closed output context rebuilt');check(el('refBtn').classList.contains('active'),'reference intent preserved');ctx=contexts.at(-1);
+  await view('chord');change('chordVolume',0);click('chordPlay');check(await until(()=>el('chordState').classList.contains('live')),'chord starts');changeVis('hidden');await ctx.suspend();changeVis('visible');check(await until(()=>ctx.state==='running'&&el('chordState').classList.contains('live')&&running()),'chord and metronome resumed');
+  changeVis('hidden');await ctx.suspend();click('globalStop');changeVis('visible');await sleep(200);check(!el('metroBtn').classList.contains('running')&&!el('refBtn').classList.contains('active')&&!el('chordState').classList.contains('live')&&el('resumePanel').hidden,'stop-all overrides restoration');
+  await view('metro');click('metroBtn');check(await until(()=>running()),'restart after global stop');w.dispatchEvent(new w.PageTransitionEvent('pagehide',{persisted:false}));check(!el('metroBtn').classList.contains('running')&&!el('metroState').classList.contains('live')&&el('resumePanel').hidden,'true exit stops');
+ }finally{fake='visible';if(desc)Object.defineProperty(d,'visibilityState',desc);else delete d.visibilityState;if(wakeDesc)Object.defineProperty(w.navigator,'wakeLock',wakeDesc);else delete w.navigator.wakeLock;w.AudioContext=native;click('globalStop')}
+}
 async function functional(){
  phase='tuner controls';await view('tuner');expose();change('calibration',443);change('transpose',9);change('temperament','-13.686286');change('targetMode','lock');change('lockNote',3);change('lockOctave',5);check(el('referenceNote').value==='3'&&el('referenceOctave').value==='5','locked target sync');for(const mode of ['fast','precision','sensitive','standard']){change('analysisMode',mode);check(el('analysisMode').value===mode,'analysis '+mode)}
  change('sensitivityMode','manual');check(!el('sensitivity').disabled,'manual sensitivity enabled');change('sensitivity',-65);check(el('sensitivityRead').textContent==='-65 dBFS','threshold readout');change('sensitivityMode','auto');check(el('sensitivity').disabled,'auto sensitivity disables threshold');change('micCorrection',99);check(+el('micCorrection').value===50,'correction clamp');click('resetCorrection');check(+el('micCorrection').value===0,'correction reset');change('knownFrequency',0);click('calibrateMic');check(el('calibrationMessage').classList.contains('error'),'reject invalid calibration');for(const v of ['10','30','60']){change('historyDuration',v);check(el('historyCaption').textContent.includes(v),'history duration '+v)}click('rangeBtn');check(el('rangeBtn').textContent.includes('25'),'gauge range');click('demoBtn');check(await until(()=>el('micState').classList.contains('demo')),'demo starts');check(await until(()=>!el('frequency').textContent.startsWith('—')),'demo measurement');click('resetHistory');click('demoBtn');check(!el('demoBtn').classList.contains('active'),'demo stops');
@@ -138,7 +166,7 @@ async function geometry(){
  for(const [w,h] of layouts){await size(w,h);for(const lang of langs){
    phase='layout '+w+'×'+h+' '+lang;open('layoutSetup');change('languageSelect',lang);open('practiceSettings');check(el('practiceSettings').open,'preset panel reachable');
    for(const e of doc().querySelectorAll('#layoutSetup select,#layoutSetup input:not(#presetFile),#practiceSettings button,#practiceSettings summary')){hit(e,'preset');if(visible(e))seen.add(e.id||'preset-summary')}
-   check(doc().documentElement.scrollWidth<=doc().documentElement.clientWidth+1,'setup no horizontal overflow');
+   check(doc().documentElement.scrollWidth<=doc().documentElement.clientWidth+1,'setup no horizontal overflow');for(const id of ['focusBtn','dockWakeBtn','globalStop']){check(visible(el(id)),id+' visible');hit(el(id),'dock')}check(el('dockWakeBtn').textContent===el('wakeBtn').textContent,'wake labels match');
    click('presetSave');check(el('presetConfirmDialog').open,'save destination opens');if(el('presetConfirmDialog').open){const source=+el('presetSlot').value;hit(el('presetDest'+source),'destination');hit(el('presetConfirmCancel'),'dialog');hit(el('presetConfirmApply'),'dialog');const d=el('presetConfirmDialog');check(d.scrollWidth<=d.clientWidth+1,'dialog no horizontal overflow');click('presetConfirmApply');if(d.open&&el('presetConfirmPreview').dataset.phase==='review'){hit(el('presetConfirmBack'),'review back');hit(el('presetConfirmCancel'),'review');hit(el('presetConfirmApply'),'review');click('presetConfirmCancel')}else if(d.open)click('presetConfirmCancel')}
    // Keep the dock's usual positioning for testing each practice view.
    if(el('practiceSettings').open)el('practiceSettings').querySelector('summary').click();
@@ -152,6 +180,6 @@ async function geometry(){
  }}
  check(seen.has('presetName')&&seen.has('instrumentPreset')&&seen.has('conductBpm')&&seen.has('keyboardOne'),'control inventory includes all critical forms');return seen.size
 }
-$('run').onclick=async()=>{$('run').disabled=true;pass=0;failures=[];errors=[];backupStorage();try{await load(1440,900);await practice();await presetFeatures();await tabletFiles();info('Preset and tablet file tests finished');await functional();info('Functional tests finished');const controls=await geometry();check(errors.length===0,'no uncaught exceptions: '+errors.join('; '));$('status').textContent=(failures.length?'FAIL':'PASS')+': '+pass+' checks; Failures: '+failures.length+'; '+controls+' unique control identifiers; '+layouts.length+' layouts / '+langs.length+' languages';$('result').textContent=failures.join('\n')||'All recorded assertions passed.'}catch(e){$('status').textContent='ERROR: '+e.message+' at '+phase+' · '+pass+' passed, '+failures.length+' failed';$('result').textContent=failures.join('\n')+'\n'+e.stack}finally{if(frame)frame.remove();restoreStorage();$('run').disabled=false}};
+$('run').onclick=async()=>{$('run').disabled=true;pass=0;failures=[];errors=[];backupStorage();try{await load(1440,900);await practice();await presetFeatures();await tabletFiles();info('Preset and tablet file tests finished');await lifecycleTest();info('Lifecycle tests finished');await functional();info('Functional tests finished');const controls=await geometry();check(errors.length===0,'no uncaught exceptions: '+errors.join('; '));$('status').textContent=(failures.length?'FAIL':'PASS')+': '+pass+' checks; Failures: '+failures.length+'; '+controls+' unique control identifiers; '+layouts.length+' layouts / '+langs.length+' languages';$('result').textContent=failures.join('\n')||'All recorded assertions passed.'}catch(e){$('status').textContent='ERROR: '+e.message+' at '+phase+' · '+pass+' passed, '+failures.length+' failed';$('result').textContent=failures.join('\n')+'\n'+e.stack}finally{if(frame)frame.remove();restoreStorage();$('run').disabled=false}};
 window.addEventListener('pagehide',restoreStorage);
 </script></body></html>
