@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),langs=['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'],layouts=[[320,568],[390,844],[568,320],[844,390],[768,1024],[1024,768],[1440,900],[1920,1080]],views=['both','tuner','metro','ref','chord','duo','conductor','record'];
 let frame,pass=0,failures=[],backup=null,errors=[],phase='';
 const keys=['pitchlab-settings-v1','pitchlab-locale-v1','pitchlab-chord-v1','pitchlab-practice-v1','pitchlab-practice-slot-v1','pitchlab-progression-v1'];
-const url=new URL('./preview-v243-r1.html?lang=ja',location.href),revision='v2.4.3';
+const url=new URL('../index.html?lang=ja',location.href),revision='v2.4.3';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),doc=()=>frame.contentDocument,win=()=>frame.contentWindow,el=id=>doc().getElementById(id);
 function check(ok,msg){ok?pass++:failures.push(phase+' · '+msg);if(!ok)$('result').textContent=failures.slice(-50).join('\n')}
 function info(t){$('status').textContent=t+' · '+pass+' passed, '+failures.length+' failed'}
@@ -20,7 +20,8 @@ async function until(fn,ms=3000){let end=performance.now()+ms;while(!fn()&&perfo
 async function load(w,h){if(frame)frame.remove();frame=document.createElement('iframe');frame.width=w;frame.height=h;frame.style.width=w+'px';frame.style.height=h+'px';frame.src=url.href;const p=new Promise((resolve,reject)=>{frame.onload=resolve;setTimeout(()=>reject(Error('iframe load timeout')),12000)});$('frames').replaceChildren(frame);await p;await render();doc().documentElement.style.scrollBehavior='auto';win().addEventListener('error',e=>errors.push(e.message));win().addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));if(!doc().querySelector('.footer-version')?.textContent.includes(revision))throw Error('Expected '+revision+'; stale app')}
 async function reload(){const p=new Promise((resolve,reject)=>{frame.onload=resolve;setTimeout(()=>reject(Error('reload timeout')),12000)});frame.contentWindow.location.reload();await p;await render();doc().documentElement.style.scrollBehavior='auto'}
 async function size(w,h){frame.width=w;frame.height=h;frame.style.width=w+'px';frame.style.height=h+'px';await render();await render()}
-async function view(v){if(visible(el('compactView')))change('compactView',v);else click(doc().querySelector('[data-view="'+v+'"].selected, .mode-switch [data-view="'+v+'"]'));await render();check(el('workspace').dataset.view===v,'view '+v)}
+function viewFast(v){if(visible(el('compactView')))change('compactView',v);else click(doc().querySelector('[data-view="'+v+'"].selected, .mode-switch [data-view="'+v+'"]'));check(el('workspace').dataset.view===v,'view '+v)}
+async function view(v){viewFast(v);await render()}
 function expose(){for(const id of ['layoutSetup','practiceSettings','tunerBasic','metroBasic','voiceAdjustPanel','keyboardPanel','beatPanel','progressionPanel'])open(id);const advanced=doc().querySelector('.advanced');if(!advanced.open)advanced.querySelector('summary').click()}
 function hit(e,msg){if(!visible(e)||e.disabled)return;e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});const r=e.getBoundingClientRect(),x=r.x+r.width*.5,y=r.y+r.height*.5;const target=doc().elementFromPoint(x,y);const label=e.closest('label'),ok=(target===e||e.contains(target)||label?.contains(target));check(ok,msg+' hit '+(e.id||e.getAttribute('aria-label')||e.textContent.slice(0,30))+' by '+(target?.id||target?.className||target?.tagName||'outside'))}
 const instrumentCases={flute:[0,10,4],trumpet:[2,0,5],clarinet:[2,0,5],alto:[9,7,4],tenor:[14,0,5],horn:[7,5,4],low:[0,10,3],tuba:[0,10,2]};
@@ -56,18 +57,18 @@ async function functional(){
 async function geometry(){
  const seen=new Set();
  for(const [w,h] of layouts){await size(w,h);for(const lang of langs){
-   phase='layout '+w+'×'+h+' '+lang;open('layoutSetup');change('languageSelect',lang);open('practiceSettings');await render();check(el('practiceSettings').open,'preset panel reachable');
+   phase='layout '+w+'×'+h+' '+lang;open('layoutSetup');change('languageSelect',lang);open('practiceSettings');check(el('practiceSettings').open,'preset panel reachable');
    for(const e of doc().querySelectorAll('#layoutSetup select,#layoutSetup input,#practiceSettings button,#practiceSettings summary')){hit(e,'preset');if(visible(e))seen.add(e.id||'preset-summary')}
    check(doc().documentElement.scrollWidth<=doc().documentElement.clientWidth+1,'setup no horizontal overflow');
    // Keep the dock's usual positioning for testing each practice view.
    if(el('practiceSettings').open)el('practiceSettings').querySelector('summary').click();
-   for(const v of ['tuner','metro','ref','chord','conductor','record']){await view(v);for(const id of ['tunerBasic','metroBasic','voiceAdjustPanel','keyboardPanel','beatPanel','progressionPanel'])if(visible(el(id)))open(id);if(visible(doc().querySelector('.advanced'))&&!doc().querySelector('.advanced').open)doc().querySelector('.advanced summary').click();
+   for(const v of ['tuner','metro','ref','chord','conductor','record']){viewFast(v);for(const id of ['tunerBasic','metroBasic','voiceAdjustPanel','keyboardPanel','beatPanel','progressionPanel'])if(visible(el(id)))open(id);if(visible(doc().querySelector('.advanced'))&&!doc().querySelector('.advanced').open)doc().querySelector('.advanced summary').click();
      // Use one language's complete control inventory per viewport, and all-language primary controls.
      const panel=el(({tuner:'tunerPanel',metro:'metroPanel',ref:'refPanel',chord:'chordPanel',conductor:'conductorPanel',record:'recordPanel'})[v]);
      const fields=lang==='ja'||lang==='en'?panel.querySelectorAll('button:not(.piano-key),input,select,summary'):panel.querySelectorAll('button.primary,button[id],select,input[type=number]');
      for(const e of fields){if(visible(e)&&!e.disabled){hit(e,v);seen.add(e.id||e.getAttribute('aria-label')||e.tagName)}}
    }
-   info(phase);
+   info(phase);await sleep(0);
  }}
  check(seen.has('presetName')&&seen.has('instrumentPreset')&&seen.has('conductBpm')&&seen.has('keyboardOne'),'control inventory includes all critical forms');return seen.size
 }

@@ -1,5 +1,5 @@
 // Network-first for current content, with a local offline copy of the practice tool and guide.
-const CACHE='pitchlab-v2.4.2-20261229';
+const CACHE='pitchlab-v2.4.3-20261229';
 const LANGS=['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'];
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./share-qr.png','./social-preview.png','./sitemap.xml',...LANGS.map(l=>'./guide/'+l+'.html')];
 self.addEventListener('install',event=>event.waitUntil((async()=>{

@@ -622,6 +622,22 @@ body[data-focus] .workspace[data-view=record]{grid-template-columns:minmax(0,1fr
  .voice-row{padding:6px}
 }
 
+
+/* v2.4.3: native form interactions must not be blocked by the floating dock. */
+.preset-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) auto}
+.preset-grid select,.preset-grid input{min-width:0;max-width:100%}
+#presetName{font-size:16px;touch-action:manipulation}
+#practiceSettings select,#practiceSettings button,#practiceSettings input{min-height:44px}
+#presetMessage{min-height:1.5em;overflow-wrap:anywhere}
+#presetMessage.error{color:#ffada3}
+.workspace :is(button,input,select,summary){scroll-margin-block:calc(var(--dock-block) + 8px) 12px}
+@media (max-width:950px){.preset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:730px) and (orientation:portrait){
+ .preset-grid .instrument-field,.preset-grid .preset-actions{grid-column:1/-1}
+ .preset-grid .preset-actions>*{flex:1}
+ #layoutSetup[open]:has(#practiceSettings[open])+#practiceDock{position:sticky;top:0;bottom:auto;left:auto;right:auto;margin:0 0 12px;border-radius:11px}
+ .workspace :is(button,input,select,summary){scroll-margin-block:8px calc(var(--dock-block) + 8px)}
+}
 </style>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="canonical" href="https://hiroyaan.github.io/pitch-lab/">
@@ -826,11 +842,12 @@ body[data-focus] .workspace[data-view=record]{grid-template-columns:minmax(0,1fr
  </div>
 </section>
 </div>
-<footer class="publication-footer"><div class="footer-info"><strong>Pitch Lab — by hiroyaan</strong><a class="footer-version" data-guide="updates" href="./guide/ja.html#updates" target="_blank" rel="noopener"><span>バージョン</span> v2.4.2</a><p>音声処理は端末内で完結します。<br class="mobile-only"> 本アプリは練習用であり、測定精度は端末や環境に依存します。</p></div><nav aria-label="Pitch Lab" class="footer-links"><a data-guide="manual" href="./guide/ja.html#manual" target="_blank" rel="noopener">利用マニュアル</a><a data-guide="updates" href="./guide/ja.html#updates" target="_blank" rel="noopener">更新履歴</a><a data-guide="privacy" href="./guide/ja.html#privacy" target="_blank" rel="noopener">プライバシー</a><a data-guide="feedback" href="./guide/ja.html#feedback" target="_blank" rel="noopener">改善要望・不具合報告</a></nav></footer>
+<footer class="publication-footer"><div class="footer-info"><strong>Pitch Lab — by hiroyaan</strong><a class="footer-version" data-guide="updates" href="./guide/ja.html#updates" target="_blank" rel="noopener"><span>バージョン</span> v2.4.3</a><p>音声処理は端末内で完結します。<br class="mobile-only"> 本アプリは練習用であり、測定精度は端末や環境に依存します。</p></div><nav aria-label="Pitch Lab" class="footer-links"><a data-guide="manual" href="./guide/ja.html#manual" target="_blank" rel="noopener">利用マニュアル</a><a data-guide="updates" href="./guide/ja.html#updates" target="_blank" rel="noopener">更新履歴</a><a data-guide="privacy" href="./guide/ja.html#privacy" target="_blank" rel="noopener">プライバシー</a><a data-guide="feedback" href="./guide/ja.html#feedback" target="_blank" rel="noopener">改善要望・不具合報告</a></nav></footer>
 </main>
 <dialog id="helpDialog"><div class="dialog-head"><h2>使い方</h2><button id="closeHelp" class="ghost" aria-label="閉じる">閉じる</button></div><div class="help-body"><h3>仮想鍵盤・個別調整・うなり体感・録音</h3><p>和音練習の各折りたたみを開いて、構成音の補正と音量、自由な鍵盤和音、うなりを試せます。録音・再生ではマイク音を記録し、端末内で聴き返したり保存したりできます。全停止は録音・再生も停止します。</p><h3>画面の向き</h3><p>縦向きでは機能を縦に配置し、横向きでは測定と履歴や操作を並べて表示します。高さの小さい画面では表示モードの選択と基本設定の折りたたみを使えます。画面を回転しても練習中の設定は維持されます。</p><h3>練習シーン</h3><p>画面上部の練習シーンから表示を選び、固定ナビゲーションで機能を移動できます。全停止はすべての発音とマイクを停止します。大画面は通常表示に戻せます。</p><h3>チューナー</h3><p>マイクを開始して、音を一定に伸ばします。基準ピッチ、移調楽器、音律を選びます。偏差は目標音程との差です。±25 cent表示や音程履歴で、ロングトーンの安定性を確認できます。</p><p>純正三度モードは和音の第3音を測るときに選びます。長3度は平均律より約13.7 cent低く、短3度は約15.6 cent高く合わせます。音名固定では、目標音名で選んだ記譜音を測定の基準にします。</p><h3>解析モード</h3><p>高速は短い音符、高精度はロングトーン、高感度は弱音向けです。標準は日常練習に適しています。</p><p>自動感度は背景雑音を推定します。手動感度は入力しきい値を調整します。信頼度は周期性の目安です。単音で測定してください。</p><p>外部の正確な基準音で端末の測定誤差を補正します。A4の基準ピッチや発音は変わりません。</p><h3>メトロノーム</h3><p>BPM・拍子・リズムを選び、スタートを押します。0拍は無アクセントです。TAPを繰り返し押してもテンポを設定できます。</p><h3>基準音・サウンドバック</h3><p>基準音は選択した音を連続発振します。サウンドバックはマイクで検出した音に最も近い目標音を鳴らします。マイクとの併用にはイヤホンがおすすめです。</p><h3>和音練習</h3><p>ルート（実音）、コード、オクターブを選び、和音を鳴らします。24形式×12ルートに対応しています。発音中にも12平均律・純正律を切り替えられます。構成音の周波数、純正比、平均律からの偏差を確認できます。純正律では根音の周波数を平均律に固定し、和音ごとに設定した整数比を使います。唯一の純正律を意味するものではありません。</p><p>各音のチェックを外して、その音を自分で演奏して和音を完成させる練習ができます。構成音の音名をタップすると、その和音・音律での正確な目標音程を引き継いでチューナーに移動します。「和音練習へ戻る」で同じ和音に戻れます。チューナーの「目標音を鳴らす」でその周波数を基準音として発音できます。音色は和音練習と共通で、基準音量は個別に調整できます。移動時は和音の発音を停止し、和音画面に戻ると基準音とマイクも停止します。基準ピッチA4はチューナーと共通です。マイクの測定は単音用で、発音との併用にはイヤホンを推奨します。</p><h3>利用環境</h3><p>マイク利用にはHTTPSと端末のマイク許可が必要です。推奨：iOS Safari、Android Chrome、PC Chrome・Edge・Safari・Firefox。チューナーの測定対象は単音です。極低音・高音、雑音、多重音は検出しにくい場合があります。音程履歴は測定された偏差に基づく参考値です。</p><a class="guide-link" data-guide="manual" href="./guide/ja.html" target="_blank" rel="noopener">完全版マニュアル・更新履歴・プライバシー</a></div></dialog>
 <dialog id="shareDialog" aria-labelledby="shareTitle"><div class="dialog-head"><h2 id="shareTitle">共有</h2><button type="button" id="closeShare" class="ghost">閉じる</button></div><div class="share-body"><div><h3>Pitch Lab</h3><p>無料オンラインチューナー・メトロノーム・和音練習</p><label for="shareURL">共有用URL</label><div class="share-url-row"><input id="shareURL" type="url" value="https://hiroyaan.github.io/pitch-lab/" readonly><button class="primary" id="copyShare" type="button">リンクをコピー</button></div><p id="shareMessage" class="hint" role="status" aria-live="polite"></p><button class="secondary" id="nativeShare" type="button" hidden>端末の共有メニュー</button><div class="share-social"><a id="facebookShare" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fhiroyaan.github.io%2Fpitch-lab%2F" target="_blank" rel="noopener noreferrer">Facebook</a><a id="xShare" href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fhiroyaan.github.io%2Fpitch-lab%2F" target="_blank" rel="noopener noreferrer">X</a></div></div><div class="qr-area"><img src="./share-qr.png" alt="QRコードを読み取ると、Pitch Labを開けます。" width="592" height="592"><p>QRコードを読み取ると、Pitch Labを開けます。</p><a class="guide-link" href="./share-qr.png" download="Pitch-Lab-QR.png">QRコードを保存</a></div></div></dialog>
 <script type="module">
+
 const {detectPitch,dbfs,clamp,midiToHz,hzToMidi,centsBetween,noteName,NOTE_NAMES} = (()=>{
 // Monophonic pitch estimation: YIN-style cumulative mean normalized difference,
 // with multi-period full-rate refinement for short periods.
@@ -1063,7 +1080,16 @@ function initLocale(){
 captureStatic();applyStatic();
 
 const $=id=>document.getElementById(id),params=['calibration','transpose','temperament','targetMode','analysisMode','sensitivityMode','sensitivity','micCorrection','tolerance','smoothing','bpm','beats','rhythm','clickSound','metroVolume','accent','metroMute','referenceNote','referenceOctave','toneType','refVolume','targetToneVolume','historyDuration'];
-const n=id=>Number($(id).value);
+const lastValidNumber=new Map();
+function n(id){
+ const el=$(id),v=Number(el.value);
+ if(el.type!=='number')return v;
+ const min=el.min===''?-Infinity:Number(el.min),max=el.max===''?Infinity:Number(el.max);
+ if(el.value!==''&&Number.isFinite(v)&&v>=min&&v<=max){lastValidNumber.set(id,v);return v}
+ if(lastValidNumber.has(id))return lastValidNumber.get(id);
+ const fallback=Number(el.defaultValue);
+ return clamp(Number.isFinite(fallback)?fallback:0,min,max);
+}
 let settings={};try{settings=JSON.parse(localStorage.getItem('pitchlab-settings-v1')||'{}')||{}}catch{}
 NOTE_NAMES.forEach((note,i)=>{const opt=document.createElement('option');opt.value=i;opt.textContent=note;$('referenceNote').append(opt)});
 for(let i=0;i<=8;i++){const opt=document.createElement('option');opt.value=i;opt.textContent=i;$('referenceOctave').append(opt)}
@@ -1072,7 +1098,7 @@ for(const id of params){const el=$(id);if(Object.hasOwn(settings,id)){if(el.type
 $('lockNote').innerHTML=$('referenceNote').innerHTML;$('lockOctave').innerHTML=$('referenceOctave').innerHTML;
 $('lockNote').addEventListener('change',()=>{$('referenceNote').value=$('lockNote').value;changed('referenceNote')});
 $('lockOctave').addEventListener('change',()=>{$('referenceOctave').value=$('lockOctave').value;changed('referenceOctave')});
-function save(){const s={};for(const id of params){const el=$(id);s[id]=el.type==='checkbox'?el.checked:el.value}try{localStorage.setItem('pitchlab-settings-v1',JSON.stringify(s))}catch{}}
+function save(){const s=captureValues(params);s.instrumentPreset=$('instrumentPreset').value;try{localStorage.setItem('pitchlab-settings-v1',JSON.stringify(s))}catch{}}
 const a4=()=>n('calibration'),transpose=()=>n('transpose'),offset=()=>n('temperament');
 let range=50,micMode='idle',stream=null,analyser=null,micSource=null,micContext=null,buffer=null,micToken=0,micStartTask=null,micPendingContext=null,lastMeasure=0,lastGraph=0,history=[],data=null,smoothed=null,prevMidi=null,misses=0,showDemo=false;
 let audio=null,master=null,metroOn=false,metroPending=false,metroTimer=null,metroGain=null,scheduled=[],nextTime=0,beat=0,sub=0,metroStartToken=0,metNodes=new Set();
@@ -1101,9 +1127,10 @@ function updateLabels(){
  for(const b of document.querySelectorAll('[data-pitch]'))b.classList.toggle('active',Number(b.dataset.pitch)===a4());
  let bpm=n('bpm');$('tempoTerm').textContent=bpm<40?'Grave':bpm<60?'Largo':bpm<76?'Adagio':bpm<108?'Andante':bpm<120?'Moderato':bpm<156?'Allegro':bpm<176?'Vivace':'Presto';
 }
-function numberField(id){const el=$(id);let v=Number(el.value);if(!el.value||!Number.isFinite(v))v=id==='calibration'?442:id==='beats'?4:120;el.value=clamp(Math.round(v),Number(el.min),Number(el.max))}
+function numberField(id){const el=$(id);const raw=el.valueAsNumber;const v=Number.isFinite(raw)?raw:n(id);el.value=clamp(Math.round(v),Number(el.min),Number(el.max));lastValidNumber.set(id,Number(el.value))}
 function changed(id){
  if(id==='micCorrection'){correctionInput();return}
+ if(id==='transpose')syncInstrumentSelection();
  if(id==='analysisMode'||id==='sensitivityMode'){resetAnalysis();clearHistory();clearReading(micMode==='idle'?'測定待機':'入力待ち')}
  if(['bpm','beats','calibration'].includes(id))numberField(id);
  if(['calibration','transpose','temperament','targetMode','referenceNote','referenceOctave'].includes(id)){clearHistory();if(data)setReading(data.frequency,data.confidence,performance.now(),false);if(refMode==='tone')retuneRef(pickedRef());if(refMode==='back')refTarget=null}
@@ -1227,7 +1254,7 @@ function openChordTarget(index){
  requestAnimationFrame(()=>{$('tunerPanel').scrollIntoView({block:'start'});$('backToChord').focus({preventScroll:true})});
 }
 document.querySelectorAll('.mode-switch button[data-view]').forEach(btn=>btn.addEventListener('click',()=>setView(btn.dataset.view)));
-$('backToChord').addEventListener('click',()=>setView('chord'));
+$('backToChord').addEventListener('click',()=>{if(chordTunerTarget&&['chord','both','conductor'].includes(viewHistory.at(-1)))viewHistory.pop();setView('chord',false)});
 $('targetToneBtn').addEventListener('click',toggleTargetTone);
 
 $('helpBtn').addEventListener('click',()=>$('helpDialog').showModal());$('closeHelp').addEventListener('click',()=>$('helpDialog').close());
@@ -1556,7 +1583,7 @@ let chordJust=false,chordMask=[],chordOn=false,chordPending=false,chordToken=0,c
 const chordFields=['chordRoot','chordType','chordOctave','chordTone','chordVolume'];
 function chordRows(){return adjustedRows(chordModel(n('chordRoot'),n('chordOctave'),n('chordType'),a4(),chordJust),chordAdjustments)}
 function currentChord(){return CHORDS[n('chordType')]}
-function saveChord(){try{const prefs={just:chordJust,adjustments:chordAdjustments};for(const id of chordFields)prefs[id]=$(id).value;localStorage.setItem('pitchlab-chord-v1',JSON.stringify(prefs))}catch{}}
+function saveChord(){try{const prefs={just:chordJust,adjustments:chordAdjustments,mask:chordMask.slice()};for(const id of chordFields)prefs[id]=$(id).value;localStorage.setItem('pitchlab-chord-v1',JSON.stringify(prefs))}catch{}}
 function renderChord(){
  const rows=chordRows(),d=currentChord();
  $('chordName').textContent=formatPitchBase(NOTE_NAMES[n('chordRoot')])+d[0];
@@ -1575,7 +1602,7 @@ function renderChord(){
   tr.querySelector('.chord-note-link').addEventListener('click',()=>openChordTarget(i));
   const check=tr.querySelector('input');
   check.checked=chordMask[i]!==false;tr.classList.toggle('muted-voice',!check.checked);
-  check.addEventListener('change',()=>{chordMask[i]=check.checked;syncChordMask()});
+  check.addEventListener('change',()=>{chordMask[i]=check.checked;syncChordMask();saveChord()});
   tbody.append(tr);
  });
  LT($('chordRatioNote'),chordJust?'純正律：ルートを平均律の周波数に固定し、各音を表の整数比で設定します。純正比は和音ごとの一例です。ドミナント7系の♭7は7:4、dim系は6:5の積み重ねを採用しています。':'12平均律：すべての構成音を半音比 2^(1/12) で発音します。純正比の列には切替時の周波数比を示しています。');
@@ -1662,14 +1689,15 @@ function initChord(){
    else if(Number.isFinite(Number(prefs[id])))el.value=clamp(Number(prefs[id]),Number(el.min),Number(el.max));
   }
   chordAdjustments=normalizeVoiceSettings(prefs.adjustments,currentChord()[3].length);
+  chordMask=currentChord()[3].map((_,i)=>prefs.mask?.[i]!==false);
  }catch{}
- chordMask=currentChord()[3].map(()=>true);
+ if(chordMask.length!==currentChord()[3].length)chordMask=currentChord()[3].map(()=>true);
  for(const id of chordFields)$(id).addEventListener(id==='chordVolume'?'input':'change',()=>chordChange(id));
  $('chordCalibration').addEventListener('change',()=>{const raw=$('chordCalibration').value;$('calibration').value=raw===''?a4():raw;changed('calibration')});
  $('chordET').addEventListener('click',()=>{chordJust=false;chordChange('tuning')});
  $('chordJI').addEventListener('click',()=>{chordJust=true;chordChange('tuning')});
- $('chordAll').addEventListener('click',()=>{chordMask=currentChord()[3].map(()=>true);syncChordMask()});
- $('chordRootOnly').addEventListener('click',()=>{chordMask=currentChord()[3].map((_,i)=>i===0);syncChordMask()});
+ $('chordAll').addEventListener('click',()=>{chordMask=currentChord()[3].map(()=>true);syncChordMask();saveChord()});
+ $('chordRootOnly').addEventListener('click',()=>{chordMask=currentChord()[3].map((_,i)=>i===0);syncChordMask();saveChord()});
  $('chordPlay').addEventListener('click',toggleChord);
  renderChord();
 }
@@ -1753,43 +1781,49 @@ document.addEventListener('fullscreenchange',()=>{if(fullScreenOwned&&!document.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusMode&&!document.fullscreenElement)setFocus(false)});
 
 // Presets are local, validated, and never start audio when loaded.
-const PRACTICE_KEY='pitchlab-practice-v1';
+const PRACTICE_KEY='pitchlab-practice-v1',PRACTICE_SLOT_KEY='pitchlab-practice-slot-v1';
 function readPrefs(key,fallback){
  try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}
 }
 function writePrefs(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 let practicePresets=readPrefs(PRACTICE_KEY,[]);
 if(!Array.isArray(practicePresets))practicePresets=[];
-practicePresets=practicePresets.slice(0,4);
+practicePresets=Array.from({length:4},(_,i)=>validPracticePreset(practicePresets[i]));
+function validPracticePreset(p){return p&&typeof p==='object'&&!Array.isArray(p)&&p.settings&&typeof p.settings==='object'&&!Array.isArray(p.settings)?p:null}
 const INSTRUMENTS={flute:[0,70],trumpet:[2,70],clarinet:[2,70],alto:[9,58],tenor:[14,58],horn:[7,58],low:[0,58],tuba:[0,46]};
+function validInstrument(key){return typeof key==='string'&&Object.hasOwn(INSTRUMENTS,key)?key:''}
+function syncInstrumentSelection(){const el=$('instrumentPreset'),key=validInstrument(el.value);if(key&&INSTRUMENTS[key][0]!==transpose())el.value=''}
+function restoreInstrument(key){$('instrumentPreset').value=validInstrument(key);syncInstrumentSelection()}
 function applyInstrument(key){
- const p=INSTRUMENTS[key];if(!p)return;
+ const p=INSTRUMENTS[validInstrument(key)];if(!p){save();return}
  const written=p[0]+p[1];
  clearChordContext();
  $('transpose').value=String(p[0]);$('referenceNote').value=String(written%12);$('referenceOctave').value=String(Math.floor(written/12)-1);
  changed('transpose');updatePracticeDisplay();message('presetMessage','楽器の移調と基準音を設定しました。');
 }
-function renderPresets(){
- const el=$('presetSlot'),selected=Number(el.value||0);el.replaceChildren();
+function selectedPracticeSlot(){const v=Number($('presetSlot').value);return Number.isInteger(v)&&v>=0&&v<4?v:0}
+function syncPresetName(){const p=practicePresets[selectedPracticeSlot()];$('presetName').value=typeof p?.name==='string'?p.name.slice(0,40):'';$('presetLoad').disabled=!p}
+function renderPresets(selected=selectedPracticeSlot(),restoreName=false){
+ const el=$('presetSlot');el.replaceChildren();
  for(let i=0;i<4;i++){
   const p=practicePresets[i];const name=typeof p?.name==='string'?p.name.trim():'';
   const label=T('プリセット {n}',{n:i+1})+' — '+(p?(name||formatPresetSummary(p)):T('空き'));
   el.add(new Option(label,i));
  }
- el.value=String(clamp(selected,0,3));$('presetLoad').disabled=!practicePresets[Number(el.value)];
+ el.value=String(Number.isInteger(selected)?clamp(selected,0,3):0);$('presetLoad').disabled=!practicePresets[selectedPracticeSlot()];if(restoreName)syncPresetName();
 }
 function formatPresetSummary(p){
  const root=Number(p.chord?.chordRoot),kind=Number(p.chord?.chordType);
  return (p.settings?.bpm||'—')+' BPM · '+(NOTE_NAMES[root]&&CHORDS[kind]?formatPitchBase(NOTE_NAMES[root])+CHORDS[kind][0]:'—');
 }
 function captureValues(ids){
- const result={};for(const id of ids){const e=$(id);result[id]=e.type==='checkbox'?e.checked:e.value}return result
+ const result={};for(const id of ids){const e=$(id);result[id]=e.type==='checkbox'?e.checked:e.type==='number'?String(n(id)):e.value}return result
 }
 function savePractice(){
- const index=n('presetSlot'),name=$('presetName').value.trim().slice(0,40);
- const p={name,settings:captureValues(params.filter(id=>id!=='micCorrection')),chord:captureValues(chordFields),chordJust,adjustments:chordAdjustments.map(v=>({...v})),mask:chordMask.slice(),progression:progression.map(v=>({...v})),progressBeats:n('progressBeats'),progressLoop:$('progressLoop').checked};
+ const index=selectedPracticeSlot(),name=$('presetName').value.trim().slice(0,40);
+ const p={name,instrument:validInstrument($('instrumentPreset').value),settings:captureValues(params.filter(id=>id!=='micCorrection')),chord:captureValues(chordFields),chordJust,adjustments:chordAdjustments.map(v=>({...v})),mask:chordMask.slice(),progression:progression.map(v=>({...v})),progressBeats:n('progressBeats'),progressLoop:$('progressLoop').checked};
  const next=practicePresets.slice();next[index]=p;
- if(writePrefs(PRACTICE_KEY,next)){practicePresets=next;renderPresets();message('presetMessage','練習条件を保存しました。')}
+ if(writePrefs(PRACTICE_KEY,next)){practicePresets=next;writePrefs(PRACTICE_SLOT_KEY,index);renderPresets(index,true);message('presetMessage','練習条件を保存しました。')}
  else message('presetMessage','保存できません。ブラウザの設定を確認してください。',true);
 }
 function restoreValues(ids,values){
@@ -1799,17 +1833,17 @@ function restoreValues(ids,values){
   const v=values[id];
   if(e.type==='checkbox')e.checked=!!v;
   else if(e.type==='select-one'){if([...e.options].some(o=>o.value===String(v)))e.value=String(v)}
-  else if(Number.isFinite(Number(v))){e.value=String(clamp(Number(v),Number(e.min),Number(e.max)))}
+  else if(v!==null&&v!==''&&Number.isFinite(Number(v))){e.value=String(clamp(Number(v),Number(e.min),Number(e.max)));if(e.type==='number')lastValidNumber.set(id,Number(e.value))}
  }
 }
 function loadPractice(){
- const p=practicePresets[n('presetSlot')];if(!p)return;
+ const p=practicePresets[selectedPracticeSlot()];if(!p)return;
  stopAll();clearChordContext();
- restoreValues(params.filter(id=>id!=='micCorrection'),p.settings);restoreValues(chordFields,p.chord);chordJust=!!p.chordJust;
+ restoreValues(params.filter(id=>id!=='micCorrection'),p.settings);restoreInstrument(p.instrument);syncPresetName();restoreValues(chordFields,p.chord);chordJust=!!p.chordJust;
  chordAdjustments=normalizeVoiceSettings(p.adjustments,currentChord()[3].length);
- chordMask=currentChord()[3].map((_,i)=>p.mask?.[i]!==false);if(!chordMask.some(Boolean))chordMask[0]=true;
+ chordMask=currentChord()[3].map((_,i)=>p.mask?.[i]!==false);
  progression=validProgression(p.progression);$('progressBeats').value=clamp(Number(p.progressBeats)||4,1,32);$('progressLoop').checked=!!p.progressLoop;
- clearHistory();clearReading('測定待機');rebuildLights();updateLabels();renderChord();save();saveChord();saveProgression();renderProgression();updatePracticeDisplay();message('presetMessage','練習条件を呼び出しました。');
+ resetAnalysis();clearHistory();clearReading('測定待機');rebuildLights();updateLabels();renderChord();if(studioReady)renderBeat();save();saveChord();saveProgression();renderProgression();updatePracticeDisplay();message('presetMessage','練習条件を呼び出しました。');
 }
 
 // Root-relative chord sequences: set the current chord and retune the existing voice bank.
@@ -1896,8 +1930,10 @@ function initPractice(){
  $('globalStop').addEventListener('click',stopAll);$('focusBtn').addEventListener('click',toggleFocus);
  $('refMic').addEventListener('click',startMic);
  $('refTune').addEventListener('click',()=>{clearChordContext();$('targetMode').value='lock';changed('targetMode');setView('tuner')});
- $('instrumentPreset').addEventListener('change',()=>{applyInstrument($('instrumentPreset').value);$('instrumentPreset').value=''});
- $('presetSlot').addEventListener('change',()=>{$('presetName').value=practicePresets[n('presetSlot')]?.name||'';$('presetLoad').disabled=!practicePresets[n('presetSlot')]});
+ restoreInstrument(settings.instrumentPreset);
+ renderPresets(Number(readPrefs(PRACTICE_SLOT_KEY,0)),true);
+ $('instrumentPreset').addEventListener('change',()=>applyInstrument($('instrumentPreset').value));
+ $('presetSlot').addEventListener('change',()=>{syncPresetName();writePrefs(PRACTICE_SLOT_KEY,selectedPracticeSlot());message('presetMessage','')});
  $('presetSave').addEventListener('click',savePractice);$('presetLoad').addEventListener('click',loadPractice);
  $('progressBeats').value=clamp(Number(progressPrefs.beats)||4,1,32);$('progressLoop').checked=!!progressPrefs.loop;
  $('progressBeats').addEventListener('change',()=>{$('progressBeats').value=clamp(Math.round(n('progressBeats')||4),1,32);saveProgression()});$('progressLoop').addEventListener('change',saveProgression);
@@ -1938,11 +1974,15 @@ function initResponsive(){
  const short=matchMedia('(orientation:landscape) and (max-height:600px), (orientation:portrait) and (max-width:730px) and (max-height:660px)');
  const setup=$('layoutSetup'),dock=$('practiceDock'),disclosures=[$('tunerBasic'),$('metroBasic')];
  const manual=new Set();let shortSetupChoice=null,pending=false;
+ const practice=$('practiceSettings');
  for(const d of disclosures)d.querySelector('summary').addEventListener('click',()=>manual.add(d));
  setup.querySelector('summary').addEventListener('click',()=>{if(short.matches)shortSetupChoice=!setup.open});
+ practice.querySelector('summary').addEventListener('click',()=>{if(!practice.open)shortSetupChoice=true});
  function applyDefaults(){
-  setup.open=short.matches?(shortSetupChoice??false):true;
-  for(const d of disclosures)if(!manual.has(d))d.open=!compact.matches;
+  // A mobile keyboard / rotation must never close an active form.
+  const editing=setup.open&&(practice.open||setup.contains(document.activeElement));
+  setup.open=short.matches?(editing||shortSetupChoice===true):true;
+  for(const d of disclosures)if(!manual.has(d)&&!d.contains(document.activeElement))d.open=!compact.matches;
  }
  function redraw(){
   if(pending)return;pending=true;

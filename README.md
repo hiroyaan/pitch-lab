@@ -1,6 +1,6 @@
 # Pitch Lab — by hiroyaan
 
-[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.4.2
+[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.4.3
 
 A browser-based music practice tool for players, teachers, trainers and conductors. No installation or app account required.
 
@@ -66,3 +66,10 @@ Run `node tests/soundback.cjs` for the acquisition and ownership regression test
 Swipe or drag the keyboard left for higher octaves or right for lower octaves, or use horizontal scrolling (Shift+wheel) and the arrow buttons. Pinch in with two fingers for two octaves, pinch out for one; the 1 OCT and 2 OCT buttons are an accessible alternative. The initial span adapts to orientation until explicitly chosen. The displayed octave or span never changes selected pitches or their sound. A vertical page scroll, drag, or cancelled pointer cannot toggle a key. Existing keyboard selection, chord import, independent pitch/level adjustment and 12-note capacity are preserved.
 
 Run `node tests/keyboard-gestures.cjs` for the deterministic gesture regression.
+
+## Version 2.4.3: interaction and preset reliability
+
+- Retain instrument selection and restore the selected preset slot/name; legacy preset records remain readable.
+- Keep active forms open across viewport changes and avoid dock overlap in mobile portrait; preserve unsaved name when storage fails.
+- Guard numeric reads during editing, persist chord voice selection (including all muted), and repair chord-target return history.
+- Run the existing Node regression suite and open `tests/interactions.html` for preset storage, validation, responsive hit tests and functional interaction checks; the test backs up and restores the practice data. Run in a separate browser profile when possible.

@@ -12,7 +12,7 @@ let pass=0,failures=[],measurements=[],frame=null,backup=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(predicate,ms=5000){const end=performance.now()+ms;while(!predicate()&&performance.now()<end)await sleep(80);return predicate()}
 const url=new URL('../index.html?lang=ja',location.href);
-const keys=['pitchlab-settings-v1','pitchlab-locale-v1','pitchlab-chord-v1','pitchlab-practice-v1','pitchlab-progression-v1'];
+const keys=['pitchlab-settings-v1','pitchlab-locale-v1','pitchlab-chord-v1','pitchlab-practice-v1','pitchlab-practice-slot-v1','pitchlab-progression-v1'];
 function saveStorage(){backup=new Map(keys.map(k=>[k,localStorage.getItem(k)]))}
 function restoreStorage(){if(backup){for(const [k,v] of backup){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}backup=null}}
 function check(ok,description){if(ok)pass++;else {failures.push(description);$('results').textContent=failures.join('\n')}}
@@ -27,7 +27,7 @@ async function makeFrame(w,h){
  frame=document.createElement('iframe');frame.title='Pitch Lab viewport under test';frame.style.width=w+'px';frame.style.height=h+'px';frame.src=url.href;
  const loaded=new Promise((resolve,reject)=>{frame.addEventListener('load',resolve,{once:true});setTimeout(()=>reject(Error('iframe load timeout')),20000)});$('frameHost').append(frame);await loaded;await render();
  doc().documentElement.style.scrollBehavior='auto';
- if(!el('workspace')||!el('compactView')||!el('keyboardPanel')||!el('recordPanel')||!el('beatPanel')||!doc().querySelector('.footer-version').textContent.includes('v2.4.2'))throw Error('New responsive revision unavailable (stale cache)');
+ if(!el('workspace')||!el('compactView')||!el('keyboardPanel')||!el('recordPanel')||!el('beatPanel')||!doc().querySelector('.footer-version').textContent.includes('v2.4.3'))throw Error('New responsive revision unavailable (stale cache)');
 }
 async function resize(w,h){frame.style.width=w+'px';frame.style.height=h+'px';await render();await render()}
 async function view(v){
