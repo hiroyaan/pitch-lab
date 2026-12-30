@@ -1,7 +1,7 @@
 {
-  "name": "Pitch Lab \u2014 Tuner, Metronome & Chord Trainer",
-  "short_name": "Pitch Lab",
-  "description": "Free browser-based tuner, metronome and harmony trainer in 12 languages \u2014 by hiroyaan",
+  "name": "NoteVane — Free Tuner, Metronome & Harmony Trainer",
+  "short_name": "NoteVane",
+  "description": "Read the sound. Find your harmony. Free browser-based tuner, metronome and harmony trainer in 12 languages — by hiroyaan",
   "id": "./",
   "start_url": "./",
   "scope": "./",

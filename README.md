@@ -1,6 +1,9 @@
-# Pitch Lab — by hiroyaan
+# NoteVane — by hiroyaan
 
-[Open Pitch Lab](https://hiroyaan.github.io/pitch-lab/) · **Free online tuner, metronome & harmony trainer** · Version 2.5.1
+[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 2.6.0
+
+**Read the sound. Find your harmony.**  
+音を読み、響きを合わせる。
 
 A browser-based music practice tool for players, teachers, trainers and conductors. No installation or app account required.
 
@@ -9,6 +12,10 @@ A browser-based music practice tool for players, teachers, trainers and conducto
 - Chord training in equal temperament and just intonation, individual chord-tone targets, chord progressions
 - Solo, sectional and conductor views; practice and instrument presets
 - 12 interface languages and 3 note-naming systems; settings stay on the device
+
+## v2.6.0 (2026-12-31)
+
+NoteVane is the new name of the app, with a new wind-vane and note icon. Auto Reference Tone replaces the previous display label. Existing URL, practice features, presets, settings and offline/PWA support are retained.
 
 ## 12 language guides
 
@@ -25,7 +32,7 @@ A browser-based music practice tool for players, teachers, trainers and conducto
 
 Microphone measurements and generated sound are processed on your device. The tuner is designed for single-note practice; performance depends on the device and environment.
 
-**Pitch Lab — by hiroyaan**
+**NoteVane — by hiroyaan**
 
 ## Version 2.3.0 verification
 
@@ -51,15 +58,15 @@ Browser rendering test: open [tests/responsive.html](https://hiroyaan.github.io/
 
 ## Version 2.4.0: harmony lab and local recording
 
-Virtual keyboard (up to 12 selected notes, 1 or 2 displayed octaves, concert pitch), independent voice detuning (±100 cents in presets; ±170 cents in the keyboard, including imported pure offsets) and level in chords and keyboard, interval beat exploration (unison, thirds, fourth, fifth, octave), and microphone recording/playback with downloadable local files. Recording requires MediaRecorder and explicit microphone permission; up to six clips and approx. 96 MiB total, 15 minutes each, kept for the current page only. Formats depend on the browser (WebM, MP4/M4A or Ogg). No audio is uploaded. Existing Sound Back remains available in Reference tone. All Stop also stops the new tone sources, recording and playback. Individual chord settings are stored in chord and practice presets; changing chord root/type/octave resets voice adjustments.
+Virtual keyboard (up to 12 selected notes, 1 or 2 displayed octaves, concert pitch), independent voice detuning (±100 cents in presets; ±170 cents in the keyboard, including imported pure offsets) and level in chords and keyboard, interval beat exploration (unison, thirds, fourth, fifth, octave), and microphone recording/playback with downloadable local files. Recording requires MediaRecorder and explicit microphone permission; up to six clips and approx. 96 MiB total, 15 minutes each, kept for the current page only. Formats depend on the browser (WebM, MP4/M4A or Ogg). No audio is uploaded. Existing Auto Reference Tone remains available in Reference tone. All Stop also stops the new tone sources, recording and playback. Individual chord settings are stored in chord and practice presets; changing chord root/type/octave resets voice adjustments.
 
-Run `node tests/studio.cjs` for the voice, beat, virtual-keyboard, recording lifecycle and Sound Back regression tests. The browser regression also uses a generated MediaStream to verify local MediaRecorder and playback; it does not request a real microphone.
+Run `node tests/studio.cjs` for the voice, beat, virtual-keyboard, recording lifecycle and Auto Reference Tone regression tests. The browser regression also uses a generated MediaStream to verify local MediaRecorder and playback; it does not request a real microphone.
 
-## Version 2.4.1: one-touch Sound Back
+## Version 2.4.1: one-touch Auto Reference Tone
 
-Press Sound Back to automatically start microphone acquisition when needed. Stopping Sound Back releases only its own acquisition; an independently running or pending tuner microphone is preserved. Permission denial, cancellation, view changes, track end and Stop All release the relevant resources. The deliberate synthetic tuner test mode stays available. Microphone input and recordings remain local to the device.
+Press Auto Reference Tone to automatically start microphone acquisition when needed. Stopping Auto Reference Tone releases only its own acquisition; an independently running or pending tuner microphone is preserved. Permission denial, cancellation, view changes, track end and Stop All release the relevant resources. The deliberate synthetic tuner test mode stays available. Microphone input and recordings remain local to the device.
 
-Run `node tests/soundback.cjs` for the acquisition and ownership regression tests.
+Run `node tests/Auto Reference Tone.cjs` for the acquisition and ownership regression tests.
 
 ## Version 2.4.2: direct virtual keyboard gestures
 

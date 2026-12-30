@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const s=fs.readFileSync('index.html','utf8').split('<script type="module">')[1].split('</script>')[0];
 const part=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 const harness=`
-const fields=new Map(),listeners={},winListeners={};let reloaded=0,stops=0,disabled=0,prompted=0,updateChecks=0,fetches=0,complete=true,workerVersion='2.5.3',remoteVersion='2.5.3',standalone=false,recordPending=false,recordRun=null;
+const fields=new Map(),listeners={},winListeners={};let reloaded=0,stops=0,disabled=0,prompted=0,updateChecks=0,fetches=0,complete=true,workerVersion='2.6.0',remoteVersion='2.6.0',standalone=false,recordPending=false,recordRun=null;
 function field(){return {hidden:false,disabled:false,open:false,dataset:{},textContent:'',callbacks:{},addEventListener(k,f){this.callbacks[k]=f},showModal(){this.open=true},close(){this.open=false}}}
 const $=id=>{if(!fields.has(id))fields.set(id,field());return fields.get(id)};
 const LT=(e,key,args={})=>e.textContent=key.replace(/\\{(\\w+)\\}/g,(_,k)=>args[k]??'');
@@ -25,7 +25,7 @@ const cases=`
  assert.equal(pwaPlatform({userAgent:'Android',platform:'Linux'}),'android');
  assert.equal(pwaPlatform({userAgent:'Macintosh',platform:'MacIntel',maxTouchPoints:0}),'desktop');
  assert(pwaStandalone({standalone:true},()=>({matches:false})));assert(!pwaStandalone({},()=>({matches:false})));
- for(const [v,want] of [['2.5.4',true],['2.6.0',true],['3.0.0',true],['2.5.3',false],['2.5.2',false],['2.5.3 evil',false],['99',false],[null,false]])assert.equal(versionNewer(v),want);
+ for(const [v,want] of [['2.6.1',true],['2.7.0',true],['3.0.0',true],['2.6.0',false],['2.5.3',false],['2.6.0 evil',false],['99',false],[null,false]])assert.equal(versionNewer(v),want);
  initPWA();await sleep(45);assert.equal($('pwaStatus').dataset.state,'ready');assert.equal($('pwaInstallBtn').hidden,false);assert.equal($('pwaUpdateBtn').hidden,true);
  worker.scriptURL='https://hiroyaan.github.io/sw.js';await checkPWA(true);assert.equal($('pwaStatus').dataset.state,'missing');worker.scriptURL=new URL('./sw.js',location.href).href;
  complete=false;await checkPWA(true);assert.equal($('pwaStatus').dataset.state,'missing');assert(!$('pwaRefresh').hidden);complete=true;await checkPWA(true);assert.equal($('pwaStatus').dataset.state,'ready');
