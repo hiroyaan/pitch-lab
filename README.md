@@ -102,3 +102,10 @@ Run `node tests/preset.cjs` for exhaustive routing cases, and `tests/interaction
 - When automatic resume is blocked, the resume control provides a direct user gesture. A microphone whose track ended must be started again; no new permission is requested automatically. Explicit Stop all, actual page exit and a fresh reload never restart audio.
 - Rehearsal continuation during device lock/backgrounding is not guaranteed by browsers or operating systems. Use Keep screen on during rehearsals; the battery/OS may still override it.
 - Run `node tests/lifecycle.cjs` and `tests/interactions.html` for scheduler, wake-lock lifecycle, real Web Audio suspend/resume, closed-context recovery, and multi-language responsive tests. Native screen lock and hardware playback/input behavior require testing on actual devices.
+
+## Version 2.5.3: PWA installation, offline readiness and mobile recovery
+
+- Platform-specific install guidance; native Chromium installation prompt when available, manual Safari Home Screen instructions, installed-display detection and iOS 180px touch icon.
+- The active service worker checks all 23 cached resources before reporting offline readiness. Missing resources can be repaired when online. Release metadata detects newer versions; updates never reload automatically, are blocked during recording, and require explicit confirmation.
+- A bounded resume retry cycle and audio clock watchdog recover delayed or falsely-running contexts. If restart fails, recreate the output context without leaving old audio connected, and reconnect the existing live microphone stream without requesting a new permission. Never revive stopped input or playback.
+- Test `node tests/pwa.cjs`, `node tests/mobile-recovery.cjs`, `node tests/service-worker.cjs`, all other Node tests, `tests/interactions.html`, and `tests/mobile-lifecycle.html`. Mobile viewport tests use native desktop Chrome audio and synthetic input with simulated mobile OS interruption and installation events. Actual iOS/iPadOS/Android installation, lock, output hardware and offline behaviour require physical device tests.

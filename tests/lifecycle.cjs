@@ -2,6 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const s=fs.readFileSync('index.html','utf8').split('<script type="module">')[1].split('</script>')[0];
 const part=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 const harness=`
+function clockStalled(){return false}
 let metroOn=true,metroTimer=null,scheduled=[],beat=0,sub=0,nextTime=0,metroNeedsResync=true;
 let audio={state:'running',currentTime:30},metNodes=new Set,clicks=[],intervals=new Map,serial=0,flushed=0;
 const $=()=>({checked:true}),n=id=>id==='bpm'?120:4,numBeats=()=>4,rhythm=()=>[{at:0,sound:true},{at:.5,sound:true}];
