@@ -2502,8 +2502,8 @@ function initPublication(){
 const APP_VERSION='2.5.3';
 let pwaPrompt=null,pwaInstalled=false,pwaOffline='checking',pwaLatest=APP_VERSION,pwaRegistration=null,pwaReady=false,pwaBusy=false,pwaAgain=false,lastPwaCheck=0,lastPwaUpdate=0,pwaVersionFetch=0;
 function pwaPlatform(nav=navigator){
- const ua=nav.userAgent||'',platform=nav.userAgentData?.platform||nav.platform||'';
- if(/iPhone|iPad|iPod/i.test(ua+' '+platform)||(/Mac/i.test(platform)&&nav.maxTouchPoints>1))return 'ios';
+ const ua=nav.userAgent||'',platform=[nav.userAgentData?.platform,nav.platform].filter(Boolean).join(' ');
+ if(/iPhone|iPad|iPod/i.test(ua+' '+platform)||(/Mac/i.test(ua+' '+platform)&&nav.maxTouchPoints>1))return 'ios';
  if(/Android/i.test(ua+' '+platform))return 'android';
  return 'desktop';
 }
