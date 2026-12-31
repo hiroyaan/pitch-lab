@@ -1,6 +1,6 @@
 # NoteVane — by hiroyaan
 
-[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 2.6.2
+[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 2.7.0
 
 **Read the sound. Find your harmony.**  
 音を読み、響きを合わせる。
@@ -12,6 +12,17 @@ A browser-based music practice tool for players, teachers, trainers and conducto
 - Chord training in equal temperament and just intonation, individual chord-tone targets, chord progressions
 - Solo, sectional and conductor views; practice and instrument presets
 - 12 interface languages and 3 note-naming systems; settings stay on the device
+
+## v2.7.0 (2026-12-31)
+
+- Local, voluntary environment and rehearsal evaluation report, without identifiers, audio, settings or automatic submission. Copy only after checking; the GitHub issue form is optional and public.
+- Localized introduction copy and share/try sections in all 12 guides. Search descriptions and structured data recognize the former name Pitch Lab; the canonical URL remains unchanged.
+- [Outreach materials and privacy-minded monitoring](PROMOTION.md), [Physical-device validation protocol](tests/DEVICE_TEST_PLAN.md), bilingual issue templates. No external trackers or advertising.
+- Run every deterministic regression with `node tests/run-all.cjs` and browser regression with `tests/interactions.html` and `tests/mobile-lifecycle.html`. Real iOS/Android lock-screen behavior and hardware accuracy still require physical devices.
+
+## Source and use policy / 利用方針
+
+NoteVane is free to use as a web app. Source code is publicly viewable; no additional license for modification or redistribution is granted at this time. Applicable GitHub terms remain in effect. Copyright / credit: hiroyaan. No third-party tracking or account registration is required.
 
 ## v2.6.2 (2026-12-31)
 
@@ -74,7 +85,7 @@ Run `node tests/studio.cjs` for the voice, beat, virtual-keyboard, recording lif
 
 Press Auto Reference Tone to automatically start microphone acquisition when needed. Stopping Auto Reference Tone releases only its own acquisition; an independently running or pending tuner microphone is preserved. Permission denial, cancellation, view changes, track end and Stop All release the relevant resources. The deliberate synthetic tuner test mode stays available. Microphone input and recordings remain local to the device.
 
-Run `node tests/Auto Reference Tone.cjs` for the acquisition and ownership regression tests.
+Run `node tests/soundback.cjs` for the acquisition and ownership regression tests.
 
 ## Version 2.4.2: direct virtual keyboard gestures
 

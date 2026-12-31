@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),langs=['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'],layouts=[[320,568],[390,844],[568,320],[844,390],[768,1024],[1024,768],[1440,900],[1920,1080]],views=['both','tuner','metro','ref','chord','duo','conductor','record'];
 let validBank,frame,pass=0,failures=[],backup=null,errors=[],phase='';
 const keys=['pitchlab-settings-v1','pitchlab-locale-v1','pitchlab-chord-v1','pitchlab-practice-v1','pitchlab-practice-slot-v1','pitchlab-progression-v1'];
-const url=new URL('../index.html?lang=ja',location.href),revision='v2.6.2';
+const url=new URL('../index.html?lang=ja',location.href),revision='v2.7.0';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),doc=()=>frame.contentDocument,win=()=>frame.contentWindow,el=id=>doc().getElementById(id);
 function check(ok,msg){ok?pass++:failures.push(phase+' · '+msg);if(!ok)$('result').textContent=failures.slice(-50).join('\n')}
 function info(t){$('status').textContent=t+' · '+pass+' passed, '+failures.length+' failed'}
@@ -49,7 +49,7 @@ async function practice(){
  localStorage.setItem(keys[3],JSON.stringify([saved[0],null,42,{name:'<b>not markup</b>',settings:saved[3].settings,chord:saved[3].chord}]));await reload();open('layoutSetup');open('practiceSettings');change('presetSlot',1);check(el('presetLoad').disabled,'empty slot disabled');change('presetSlot',2);check(el('presetLoad').disabled,'malformed slot disabled');change('presetSlot',3);check(el('presetSlot').selectedOptions[0].textContent.includes('<b>not markup</b>'),'literal safe text name');click('presetLoad');check(el('instrumentPreset').value==='','legacy unknown instrument not mislabelled');
 }
 async function presetFeatures(){
- phase='v2.6.2 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
+ phase='v2.7.0 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
  const bank=()=>localStorage.getItem(keys[3]),cards=()=>[...doc().querySelectorAll('#presetCards [data-preset-index]')],dirty=()=>el('presetDirty').dataset.state,dialog=()=>el('presetConfirmDialog').open;
  const name=v=>{el('presetName').value=v;el('presetName').dispatchEvent(new (win().Event)('input',{bubbles:true}))};
  function checkBank(before,msg){check(bank()===before,msg)}
@@ -161,6 +161,31 @@ async function functional(){
  open('progressionPanel');if(!el('progressClear').disabled)click('progressClear');change('progressBeats',1);for(let i=0;i<8;i++){change('chordRoot',i);click('progressAdd')}check(el('progressAdd').disabled&&el('progressList').children.length===8,'8-step limit');click(el('progressList').children[0].lastElementChild);check(el('progressList').children.length===7&&!el('progressAdd').disabled,'remove step');click(el('progressList').children[0].querySelector('button'));check(el('chordRoot').value==='1','select progression chord');checked('progressLoop',true);click('progressPlay');check(await until(()=>el('chordState').classList.contains('live')),'progression plays');click('globalStop');check(await until(()=>!el('globalStatus').classList.contains('active')),'global stop');
  phase='conductor and dialogs';await view('conductor');change('conductBpm',111);check(el('bpm').value==='111','conductor tempo sync');change('conductBeats',5);check(el('beats').value==='5','conductor beats sync');change('conductNotePick',6);change('conductOctave',3);check(el('referenceNote').value==='6'&&el('referenceOctave').value==='3','conductor reference sync');click('conductMetro');check(await until(()=>el('metroState').classList.contains('live')),'conductor metronome plays');click('globalStop');click('helpBtn');check(el('helpDialog').open,'help opens');click('closeHelp');check(!el('helpDialog').open,'help closes');click('shareBtn');check(el('shareDialog').open,'share opens');check(el('shareURL').value.startsWith('https://hiroyaan.github.io/pitch-lab/'),'share URL');click('closeShare');check(!el('shareDialog').open,'share closes');await view('record');check(el('recordStop').disabled&&el('recordDelete').disabled&&el('recordList').disabled,'record empty state');
 }
+async function feedbackSharing(){
+ phase='private feedback and local sharing';await view('both');
+ click('feedbackOpen');check(el('feedbackDialog').open,'feedback opens');
+ check(el('feedbackReport').value.includes('2.7.0'),'release in report');
+ check(el('feedbackReport').value.includes('tuner: not tested'),'initial check is not tested');
+ change('feedback-tuner','passed');change('feedback-offline','issue found');
+ check(el('feedbackReport').value.includes('tuner: passed'),'self-reported tuner result');
+ check(el('feedbackReport').value.includes('offline: issue found'),'self-reported offline result');
+ const nav=win().navigator,desc=Object.getOwnPropertyDescriptor(nav,'clipboard');let copied='';
+ const copy=doc().execCommand;
+ try{
+  Object.defineProperty(nav,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text}}});
+  click('feedbackCopy');check(await until(()=>copied===el('feedbackReport').value),'copy exact local report');
+  Object.defineProperty(nav,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied')}}});
+  doc().execCommand=()=>false;click('feedbackCopy');
+  check(await until(()=>el('feedbackReport').selectionEnd>el('feedbackReport').selectionStart),'clipboard failure selects report');
+  check(await until(()=>el('feedbackMessage').textContent.length>0),'clipboard fallback notice');
+  click('feedbackClose');click('helpBtn');click('feedbackFromHelp');
+  check(!el('helpDialog').open&&el('feedbackDialog').open,'open from help without stacked dialogs');
+  click('feedbackClose');click('shareBtn');
+  check(el('shareDialog').open&&el('shareIntro').value.includes('?lang='+el('languageSelect').value),'localized share copy');
+  Object.defineProperty(nav,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text}}});
+  click('copyIntro');check(await until(()=>copied===el('shareIntro').value),'copy exact app introduction');click('closeShare');
+ }finally{if(desc)Object.defineProperty(nav,'clipboard',desc);else delete nav.clipboard;doc().execCommand=copy}
+}
 async function geometry(){
  const seen=new Set();
  for(const [w,h] of layouts){await size(w,h);for(const lang of langs){
@@ -168,6 +193,12 @@ async function geometry(){
    for(const e of doc().querySelectorAll('#layoutSetup select,#layoutSetup input:not(#presetFile),#practiceSettings button,#practiceSettings summary')){hit(e,'preset');if(visible(e))seen.add(e.id||'preset-summary')}
    check(doc().documentElement.scrollWidth<=doc().documentElement.clientWidth+1,'setup no horizontal overflow');for(const id of ['pwaInstallBtn','pwaRefresh','pwaUpdateBtn'])if(visible(el(id)))hit(el(id),'PWA');check(visible(el('pwaStatus')),'PWA status visible');for(const id of ['focusBtn','dockWakeBtn','globalStop']){check(visible(el(id)),id+' visible');hit(el(id),'dock')}check(el('dockWakeBtn').textContent===el('wakeBtn').textContent,'wake labels match');
    click('presetSave');check(el('presetConfirmDialog').open,'save destination opens');if(el('presetConfirmDialog').open){const source=+el('presetSlot').value;hit(el('presetDest'+source),'destination');hit(el('presetConfirmCancel'),'dialog');hit(el('presetConfirmApply'),'dialog');const d=el('presetConfirmDialog');check(d.scrollWidth<=d.clientWidth+1,'dialog no horizontal overflow');click('presetConfirmApply');if(d.open&&el('presetConfirmPreview').dataset.phase==='review'){hit(el('presetConfirmBack'),'review back');hit(el('presetConfirmCancel'),'review');hit(el('presetConfirmApply'),'review');click('presetConfirmCancel')}else if(d.open)click('presetConfirmCancel')}
+   click('feedbackOpen');check(el('feedbackDialog').open,'feedback dialog opens');if(el('feedbackDialog').open){
+    const d=el('feedbackDialog');check(d.scrollWidth<=d.clientWidth+1,'feedback no horizontal overflow');check(d.getBoundingClientRect().height<=h,'feedback fits viewport');
+    for(const id of ['feedback-tuner','feedback-tempo','feedback-harmony','feedback-presets','feedback-recording','feedback-offline','feedback-resume','feedbackCopy','feedbackLink','feedbackClose']){hit(el(id),'feedback');seen.add(id)}
+    check(el('feedbackReport').value.includes('Language: '+lang),'report follows language');click('feedbackClose');
+   }
+   click('shareBtn');check(el('shareDialog').open,'share dialog opens');if(el('shareDialog').open){const d=el('shareDialog');check(d.scrollWidth<=d.clientWidth+1,'share no horizontal overflow');check(el('shareIntro').value.includes('?lang='+lang),'localized share URL');hit(el('copyIntro'),'share');hit(el('closeShare'),'share');click('closeShare')}
    // Keep the dock's usual positioning for testing each practice view.
    if(el('practiceSettings').open)el('practiceSettings').querySelector('summary').click();
    for(const v of ['tuner','metro','ref','chord','conductor','record']){viewFast(v);for(const id of ['tunerBasic','metroBasic','voiceAdjustPanel','keyboardPanel','beatPanel','progressionPanel'])if(visible(el(id)))open(id);if(visible(doc().querySelector('.advanced'))&&!doc().querySelector('.advanced').open)doc().querySelector('.advanced summary').click();
@@ -180,6 +211,6 @@ async function geometry(){
  }}
  check(seen.has('presetName')&&seen.has('instrumentPreset')&&seen.has('conductBpm')&&seen.has('keyboardOne'),'control inventory includes all critical forms');return seen.size
 }
-$('run').onclick=async()=>{$('run').disabled=true;pass=0;failures=[];errors=[];backupStorage();try{await load(1440,900);await practice();await presetFeatures();await tabletFiles();info('Preset and tablet file tests finished');await lifecycleTest();info('Lifecycle tests finished');await functional();info('Functional tests finished');const controls=await geometry();check(errors.length===0,'no uncaught exceptions: '+errors.join('; '));$('status').textContent=(failures.length?'FAIL':'PASS')+': '+pass+' checks; Failures: '+failures.length+'; '+controls+' unique control identifiers; '+layouts.length+' layouts / '+langs.length+' languages';$('result').textContent=failures.join('\n')||'All recorded assertions passed.'}catch(e){$('status').textContent='ERROR: '+e.message+' at '+phase+' · '+pass+' passed, '+failures.length+' failed';$('result').textContent=failures.join('\n')+'\n'+e.stack}finally{if(frame)frame.remove();restoreStorage();$('run').disabled=false}};
+$('run').onclick=async()=>{$('run').disabled=true;pass=0;failures=[];errors=[];backupStorage();try{await load(1440,900);await practice();await presetFeatures();await tabletFiles();info('Preset and tablet file tests finished');await lifecycleTest();info('Lifecycle tests finished');await functional();await feedbackSharing();info('Functional and feedback tests finished');const controls=await geometry();check(errors.length===0,'no uncaught exceptions: '+errors.join('; '));$('status').textContent=(failures.length?'FAIL':'PASS')+': '+pass+' checks; Failures: '+failures.length+'; '+controls+' unique control identifiers; '+layouts.length+' layouts / '+langs.length+' languages';$('result').textContent=failures.join('\n')||'All recorded assertions passed.'}catch(e){$('status').textContent='ERROR: '+e.message+' at '+phase+' · '+pass+' passed, '+failures.length+' failed';$('result').textContent=failures.join('\n')+'\n'+e.stack}finally{if(frame)frame.remove();restoreStorage();$('run').disabled=false}};
 window.addEventListener('pagehide',restoreStorage);
 </script></body></html>

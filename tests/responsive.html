@@ -27,7 +27,7 @@ async function makeFrame(w,h){
  frame=document.createElement('iframe');frame.title='NoteVane viewport under test';frame.style.width=w+'px';frame.style.height=h+'px';frame.src=url.href;
  const loaded=new Promise((resolve,reject)=>{frame.addEventListener('load',resolve,{once:true});setTimeout(()=>reject(Error('iframe load timeout')),20000)});$('frameHost').append(frame);await loaded;await render();
  doc().documentElement.style.scrollBehavior='auto';
- if(!el('workspace')||!el('compactView')||!el('keyboardPanel')||!el('recordPanel')||!el('beatPanel')||!doc().querySelector('.footer-version').textContent.includes('v2.6.2'))throw Error('New responsive revision unavailable (stale cache)');
+ if(!el('workspace')||!el('compactView')||!el('keyboardPanel')||!el('recordPanel')||!el('beatPanel')||!doc().querySelector('.footer-version').textContent.includes('v2.7.0'))throw Error('New responsive revision unavailable (stale cache)');
 }
 async function resize(w,h){frame.style.width=w+'px';frame.style.height=h+'px';await render();await render()}
 async function view(v){
