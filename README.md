@@ -1,6 +1,6 @@
 # NoteVane — by hiroyaan
 
-[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 2.6.1
+[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 2.6.2
 
 **Read the sound. Find your harmony.**  
 音を読み、響きを合わせる。
@@ -12,6 +12,10 @@ A browser-based music practice tool for players, teachers, trainers and conducto
 - Chord training in equal temperament and just intonation, individual chord-tone targets, chord progressions
 - Solo, sectional and conductor views; practice and instrument presets
 - 12 interface languages and 3 note-naming systems; settings stay on the device
+
+## v2.6.2 (2026-12-31)
+
+Removed the A4 quick-select buttons for a simpler layout. A4 remains adjustable via the numeric input and ±1 Hz buttons; saved presets are unchanged.
 
 ## v2.6.1 (2026-12-31)
 

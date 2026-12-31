@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),langs=['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'],layouts=[[320,568],[390,844],[568,320],[844,390],[768,1024],[1024,768],[1440,900],[1920,1080]],views=['both','tuner','metro','ref','chord','duo','conductor','record'];
 let validBank,frame,pass=0,failures=[],backup=null,errors=[],phase='';
 const keys=['pitchlab-settings-v1','pitchlab-locale-v1','pitchlab-chord-v1','pitchlab-practice-v1','pitchlab-practice-slot-v1','pitchlab-progression-v1'];
-const url=new URL('../index.html?lang=ja',location.href),revision='v2.6.1';
+const url=new URL('../index.html?lang=ja',location.href),revision='v2.6.2';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),doc=()=>frame.contentDocument,win=()=>frame.contentWindow,el=id=>doc().getElementById(id);
 function check(ok,msg){ok?pass++:failures.push(phase+' · '+msg);if(!ok)$('result').textContent=failures.slice(-50).join('\n')}
 function info(t){$('status').textContent=t+' · '+pass+' passed, '+failures.length+' failed'}
@@ -49,7 +49,7 @@ async function practice(){
  localStorage.setItem(keys[3],JSON.stringify([saved[0],null,42,{name:'<b>not markup</b>',settings:saved[3].settings,chord:saved[3].chord}]));await reload();open('layoutSetup');open('practiceSettings');change('presetSlot',1);check(el('presetLoad').disabled,'empty slot disabled');change('presetSlot',2);check(el('presetLoad').disabled,'malformed slot disabled');change('presetSlot',3);check(el('presetSlot').selectedOptions[0].textContent.includes('<b>not markup</b>'),'literal safe text name');click('presetLoad');check(el('instrumentPreset').value==='','legacy unknown instrument not mislabelled');
 }
 async function presetFeatures(){
- phase='v2.6.1 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
+ phase='v2.6.2 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
  const bank=()=>localStorage.getItem(keys[3]),cards=()=>[...doc().querySelectorAll('#presetCards [data-preset-index]')],dirty=()=>el('presetDirty').dataset.state,dialog=()=>el('presetConfirmDialog').open;
  const name=v=>{el('presetName').value=v;el('presetName').dispatchEvent(new (win().Event)('input',{bubbles:true}))};
  function checkBank(before,msg){check(bank()===before,msg)}
