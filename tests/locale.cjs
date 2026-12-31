@@ -6,7 +6,7 @@ vm.runInContext(core+`
 assert.equal(lang,'ja');
 assert.equal(notation,'cde');
 assert.equal(LANGS.length,12);
-assert.equal(Object.keys(STRINGS).length,513);
+assert.equal(Object.keys(STRINGS).length,519);
 assert.equal(STRINGS['音を読み、響きを合わせる。'][1],'Read the sound. Find your harmony.');
 assert.equal(STRINGS['自動基準音'][1],'Auto Reference Tone');
 for(const v of Object.values(STRINGS)){assert.equal(v.length,12);assert(v.every(x=>x.length))}
@@ -28,5 +28,5 @@ for(const l of LANGS){lang=l;for(const n of ['cde','solfege','german']){notation
  }
  cases++;
 }}
-assert.equal(cases,36);console.log('PASS',cases,'language/notation combinations,',notes,'chord-note labels, 513 translated UI entries; German H/B verified');
+assert.equal(cases,36);console.log('PASS',cases,'language/notation combinations,',notes,'chord-note labels, 519 translated UI entries; German H/B verified');
 `,ctx);

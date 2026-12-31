@@ -12,8 +12,8 @@ assignees: ""
 - [ ] Ensemble or teaching / 合奏・指導
 
 **Environment and test results / 動作環境・評価**
-Paste the report you chose to copy from NoteVane, after checking its contents.
-NoteVaneで作成したレポートを確認し、任意で貼り付けてください。
+Paste the report you chose to copy or save from NoteVane, after checking its contents.
+NoteVaneで作成・コピーまたは保存したレポートを確認し、任意で貼り付けてください。
 
 **What worked well / 良かった点**
 

@@ -4,7 +4,7 @@
 - [App / アプリ](https://hiroyaan.github.io/pitch-lab/)
 - [English guide](https://hiroyaan.github.io/pitch-lab/guide/en.html)
 - [日本語ガイド](https://hiroyaan.github.io/pitch-lab/guide/ja.html)
-- [Social preview](https://hiroyaan.github.io/pitch-lab/social-preview.png)
+- [Social preview (PNG)](https://hiroyaan.github.io/pitch-lab/social-preview.png) · [JPEG for social platforms](https://hiroyaan.github.io/pitch-lab/social-preview.jpg)
 - [QR code](https://hiroyaan.github.io/pitch-lab/share-qr.png)
 - [Field evaluation](https://github.com/hiroyaan/pitch-lab/issues/new?template=field-evaluation.md)
 
@@ -27,3 +27,10 @@ https://hiroyaan.github.io/pitch-lab/?lang=ja
 4. Track repository interest in [Insights → Traffic](https://github.com/hiroyaan/pitch-lab/graphs/traffic). GitHub reports repository traffic over a rolling 14-day period; this is NOT the number of users of the app. Record aggregate counts weekly if desired. No external tracker in NoteVane.
 5. Use Google Search Console with an independently verified site property to submit the [sitemap](https://hiroyaan.github.io/pitch-lab/sitemap.xml), request indexing, and monitor impressions. Search ranking and indexing are determined by the search service. No account or verification token is embedded in NoteVane.
 6. Suggested GitHub About: “Free browser-based tuner, metronome and harmony trainer for music practice. 12 languages, equal and just intonation, offline PWA.” Website: https://hiroyaan.github.io/pitch-lab/. Topics: music-education, tuner, metronome, just-intonation, wind-band, pwa, web-audio, harmony-training, music.
+
+
+## Rehearsal evaluation (no app account required)
+Ask interested players or educators to try the five-minute exercise in their language guide. Open Environment & feedback, choose only completed checks, optionally select practice context and rate ease of use (1–5), then save the TXT report or copy it. Share it privately with the person who invited you, or voluntarily submit the public GitHub issue (account required). No personal details, audio, or automatic uploads. No incentive for positive reviews.
+
+## Initial measurement baseline (2026-12-31)
+Public repository stars/forks/watchers: 0/0/0; no public issue or pull request in the app repository. [Awesome Music Ed #67](https://github.com/Awesome-Music-Ed/awesome-music-ed/issues/67) is a developer submission, not a recommendation or confirmed listing. Keep posted links, verified independent mentions and voluntary evaluations separate; never count impressions or repository visits as actual app users. Log GitHub traffic during its rolling reporting window, and Search Console impressions/clicks only after property ownership is verified. Never post duplicate promotional messages or solicit fake reviews.

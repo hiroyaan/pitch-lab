@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),langs=['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'],layouts=[[320,568],[390,844],[568,320],[844,390],[768,1024],[1024,768],[1440,900],[1920,1080]],views=['both','tuner','metro','ref','chord','duo','conductor','record'];
 let validBank,frame,pass=0,failures=[],backup=null,errors=[],phase='';
 const keys=['pitchlab-settings-v1','pitchlab-locale-v1','pitchlab-chord-v1','pitchlab-practice-v1','pitchlab-practice-slot-v1','pitchlab-progression-v1'];
-const url=new URL('../index.html?lang=ja',location.href),revision='v2.7.0';
+const url=new URL('../index.html?lang=ja',location.href),revision='v2.7.1';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),doc=()=>frame.contentDocument,win=()=>frame.contentWindow,el=id=>doc().getElementById(id);
 function check(ok,msg){ok?pass++:failures.push(phase+' · '+msg);if(!ok)$('result').textContent=failures.slice(-50).join('\n')}
 function info(t){$('status').textContent=t+' · '+pass+' passed, '+failures.length+' failed'}
@@ -49,7 +49,7 @@ async function practice(){
  localStorage.setItem(keys[3],JSON.stringify([saved[0],null,42,{name:'<b>not markup</b>',settings:saved[3].settings,chord:saved[3].chord}]));await reload();open('layoutSetup');open('practiceSettings');change('presetSlot',1);check(el('presetLoad').disabled,'empty slot disabled');change('presetSlot',2);check(el('presetLoad').disabled,'malformed slot disabled');change('presetSlot',3);check(el('presetSlot').selectedOptions[0].textContent.includes('<b>not markup</b>'),'literal safe text name');click('presetLoad');check(el('instrumentPreset').value==='','legacy unknown instrument not mislabelled');
 }
 async function presetFeatures(){
- phase='v2.7.0 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
+ phase='v2.7.1 preset manager';localStorage.setItem(keys[3],JSON.stringify(validBank));await reload();open('layoutSetup');open('practiceSettings');
  const bank=()=>localStorage.getItem(keys[3]),cards=()=>[...doc().querySelectorAll('#presetCards [data-preset-index]')],dirty=()=>el('presetDirty').dataset.state,dialog=()=>el('presetConfirmDialog').open;
  const name=v=>{el('presetName').value=v;el('presetName').dispatchEvent(new (win().Event)('input',{bubbles:true}))};
  function checkBank(before,msg){check(bank()===before,msg)}
@@ -164,16 +164,22 @@ async function functional(){
 async function feedbackSharing(){
  phase='private feedback and local sharing';await view('both');
  click('feedbackOpen');check(el('feedbackDialog').open,'feedback opens');
- check(el('feedbackReport').value.includes('2.7.0'),'release in report');
+ check(el('feedbackReport').value.includes('2.7.1'),'release in report');
  check(el('feedbackReport').value.includes('tuner: not tested'),'initial check is not tested');
- change('feedback-tuner','passed');change('feedback-offline','issue found');
+ change('feedback-tuner','passed');change('feedback-offline','issue found');change('feedback-context','sectional');change('feedback-usability','4');
+ check(el('feedbackReport').value.includes('Practice context: sectional'),'practice context');check(el('feedbackReport').value.includes('Ease of use (1–5, voluntary): 4'),'voluntary rating');
  check(el('feedbackReport').value.includes('tuner: passed'),'self-reported tuner result');
  check(el('feedbackReport').value.includes('offline: issue found'),'self-reported offline result');
  const nav=win().navigator,desc=Object.getOwnPropertyDescriptor(nav,'clipboard');let copied='';
- const copy=doc().execCommand;
+ const copy=doc().execCommand;const createURL=win().URL.createObjectURL,revokeURL=win().URL.revokeObjectURL,anchorClick=win().HTMLAnchorElement.prototype.click;
  try{
   Object.defineProperty(nav,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text}}});
   click('feedbackCopy');check(await until(()=>copied===el('feedbackReport').value),'copy exact local report');
+  let savedBlob=null,savedName='';
+  win().URL.createObjectURL=b=>{savedBlob=b;return 'blob:test-feedback'};win().URL.revokeObjectURL=()=>{};
+  win().HTMLAnchorElement.prototype.click=function(){savedName=this.download};
+  click('feedbackSave');check(savedName==='NoteVane-evaluation-v2.7.1.txt','TXT filename');check(savedBlob?.type==='text/plain;charset=utf-8','TXT media type');check(await savedBlob?.text()===el('feedbackReport').value+'\n','TXT content exact');
+  win().URL.createObjectURL=()=>{throw Error('unsupported')};click('feedbackSave');check(el('feedbackMessage').textContent.length>0,'download failure notice');win().URL.createObjectURL=createURL;win().URL.revokeObjectURL=revokeURL;win().HTMLAnchorElement.prototype.click=anchorClick;
   Object.defineProperty(nav,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied')}}});
   doc().execCommand=()=>false;click('feedbackCopy');
   check(await until(()=>el('feedbackReport').selectionEnd>el('feedbackReport').selectionStart),'clipboard failure selects report');
@@ -184,7 +190,7 @@ async function feedbackSharing(){
   check(el('shareDialog').open&&el('shareIntro').value.includes('?lang='+el('languageSelect').value),'localized share copy');
   Object.defineProperty(nav,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text}}});
   click('copyIntro');check(await until(()=>copied===el('shareIntro').value),'copy exact app introduction');click('closeShare');
- }finally{if(desc)Object.defineProperty(nav,'clipboard',desc);else delete nav.clipboard;doc().execCommand=copy}
+ }finally{if(desc)Object.defineProperty(nav,'clipboard',desc);else delete nav.clipboard;doc().execCommand=copy;win().URL.createObjectURL=createURL;win().URL.revokeObjectURL=revokeURL;win().HTMLAnchorElement.prototype.click=anchorClick}
 }
 async function geometry(){
  const seen=new Set();
@@ -195,7 +201,7 @@ async function geometry(){
    click('presetSave');check(el('presetConfirmDialog').open,'save destination opens');if(el('presetConfirmDialog').open){const source=+el('presetSlot').value;hit(el('presetDest'+source),'destination');hit(el('presetConfirmCancel'),'dialog');hit(el('presetConfirmApply'),'dialog');const d=el('presetConfirmDialog');check(d.scrollWidth<=d.clientWidth+1,'dialog no horizontal overflow');click('presetConfirmApply');if(d.open&&el('presetConfirmPreview').dataset.phase==='review'){hit(el('presetConfirmBack'),'review back');hit(el('presetConfirmCancel'),'review');hit(el('presetConfirmApply'),'review');click('presetConfirmCancel')}else if(d.open)click('presetConfirmCancel')}
    click('feedbackOpen');check(el('feedbackDialog').open,'feedback dialog opens');if(el('feedbackDialog').open){
     const d=el('feedbackDialog');check(d.scrollWidth<=d.clientWidth+1,'feedback no horizontal overflow');check(d.getBoundingClientRect().height<=h,'feedback fits viewport');
-    for(const id of ['feedback-tuner','feedback-tempo','feedback-harmony','feedback-presets','feedback-recording','feedback-offline','feedback-resume','feedbackCopy','feedbackLink','feedbackClose']){hit(el(id),'feedback');seen.add(id)}
+    for(const id of ['feedback-tuner','feedback-tempo','feedback-harmony','feedback-presets','feedback-recording','feedback-offline','feedback-resume','feedback-context','feedback-usability','feedbackSave','feedbackCopy','feedbackLink','feedbackClose']){hit(el(id),'feedback');seen.add(id)}
     check(el('feedbackReport').value.includes('Language: '+lang),'report follows language');click('feedbackClose');
    }
    click('shareBtn');check(el('shareDialog').open,'share dialog opens');if(el('shareDialog').open){const d=el('shareDialog');check(d.scrollWidth<=d.clientWidth+1,'share no horizontal overflow');check(el('shareIntro').value.includes('?lang='+lang),'localized share URL');hit(el('copyIntro'),'share');hit(el('closeShare'),'share');click('closeShare')}
