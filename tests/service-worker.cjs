@@ -10,13 +10,13 @@ vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{self,caches,URL,Request,fetc
 async function status(repair=false){let reply,done;actions.message({data:{type:'PITCHLAB_STATUS',repair},ports:[{postMessage:v=>reply=v}],waitUntil:p=>done=p});await done;return reply}
 (async()=>{for(let action of ['install','activate']){let done;actions[action]({waitUntil(p){done=p}});await done}
  assert(skip&&claimed);assert(!cacheMap.has('pitchlab-v2.5.3-20261230'));assert(cacheMap.has('other-app'));assert(cacheMap.has('pitchlabPreview-other-v2.5.3'));
- let cache=cacheMap.get('pitchlab-v2.6.0-20261231');assert.equal(cache.size,23);let info=await status();assert.equal(info.version,'2.6.0');assert(info.complete);
+ let cache=cacheMap.get('pitchlab-v2.6.1-20261231');assert.equal(cache.size,23);let info=await status();assert.equal(info.version,'2.6.1');assert(info.complete);
  offline=true;
  const paths=['./?lang=ja','./index.html?lang=en','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./release.json','./share-qr.png','./social-preview.png','./sitemap.xml',...['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'].map(l=>'./guide/'+l+'.html')];
  for(let p of paths){let reply;actions.fetch({request:{method:'GET',url:key(p),mode:p.includes('.html')||p.includes('?')?'navigate':'cors'},respondWith(r){reply=r}});assert((await reply).ok,p)}
  cache.delete(key('./apple-touch-icon.png'));assert(!(await status()).complete,'missing file not falsely ready');assert(!(await status(true)).complete,'offline repair cannot falsely succeed');offline=false;assert((await status(true)).complete,'online repair restores readiness');assert.equal(cache.size,23);
  let reply;actions.fetch({request:{method:'GET',url:key('./tests/example.html'),mode:'navigate'},respondWith(r){reply=r}});assert(!reply,'unrelated pages not cached');
  actions.fetch({request:{method:'GET',url:key('./?lang=ko&x=1'),mode:'navigate'},respondWith(r){reply=r}});assert((await reply).ok);assert.equal(cache.size,23,'no query growth');
- const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');assert.equal(manifest.id,'./');assert.equal(manifest.display,'standalone');for(const i of manifest.icons)assert(fs.existsSync(i.src));assert.equal(JSON.parse(fs.readFileSync('release.json' )).version,'2.6.0');
+ const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');assert.equal(manifest.id,'./');assert.equal(manifest.display,'standalone');for(const i of manifest.icons)assert(fs.existsSync(i.src));assert.equal(JSON.parse(fs.readFileSync('release.json' )).version,'2.6.1');
  console.log('PASS service-worker install / update, 23 offline resources, readiness handshake, eviction repair, scope isolation, query normalization, stable manifest identity');
 })().catch(e=>{console.error(e);process.exitCode=1})
