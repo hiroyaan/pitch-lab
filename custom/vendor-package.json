@@ -1,0 +1,1 @@
+{"private":true,"dependencies":{"spessasynth_core":"4.4.16","fflate":"0.8.3","stb-vorbis":"0.0.9"},"devDependencies":{"esbuild":"0.28.2"},"scripts":{"build":"esbuild vendor-entry.js --bundle --format=esm --platform=browser --minify --outfile=sf2-core.js --legal-comments=inline"}}

@@ -1,6 +1,6 @@
-# NoteVane — by hiroyaan
+# NoteVane
 
-[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 2.7.1
+[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 3.0.0
 
 **Read the sound. Find your harmony.**  
 音を読み、響きを合わせる。
@@ -13,12 +13,20 @@ A browser-based music practice tool for players, teachers, trainers and conducto
 - Solo, sectional and conductor views; practice and instrument presets
 - 12 interface languages and 3 note-naming systems; settings stay on the device
 
+## v3.0.0 (2027-01-01)
+
+- Register local user instruments from SF2 SoundFont banks or isolated pitched audio files. Choose bank/program, velocity, and natural or pitch-stable playback; all chord voices share the selected instrument. Stable mode requires permission to process the source.
+- Natural SF2 uses native note zones and envelopes with effects disabled; stable mode uses calibrated note anchors and sustained harmonic cycles. Native source sounds may naturally decay or vary in pitch. Audio never leaves the browser.
+- IndexedDB stores user instruments on the device; up to 20 registered tones, 64 MiB per SF2, 256 MiB total. Preset JSON stores references, not audio; matching sound files and settings can be re-registered on another device. Browser storage may be evicted.
+- Existing 17 built-in tones, chord inversions, voicing, just intonation, 12 languages, PWA and older presets retained. See the localized guides for limits and instructions.
+- [Third-party audio engine notices](custom/credits.html). User-supplied audio is not bundled or redistributed.
+
 ## v2.7.1 (2026-12-31)
 
 - Five-minute rehearsal trial in every localized guide; shareable JPEG alongside original PNG/QR.
 - Optional practice context and ease-of-use rating in the voluntary local feedback report; save as TXT, copy, or submit manually. No login is needed to save or copy. No data is automatically transmitted.
 - Localized guide WebPage structured data; stable canonical URL and 12 reciprocal language links. External search visibility is not guaranteed.
-- Existing music functions, local settings, responsive layout, 12 languages, offline PWA, source-use policy and hiroyaan credit are retained.
+- Existing music functions, local settings, responsive layout, 12 languages, offline PWA, source-use policy are retained.
 - [Release verification: 13 suites, 15,466 browser checks, 386 simulated mobile checks](tests/QA-v2.7.1.md). Physical device tests remain necessary.
 
 ## v2.7.0 (2026-12-31)
@@ -30,7 +38,7 @@ A browser-based music practice tool for players, teachers, trainers and conducto
 
 ## Source and use policy / 利用方針
 
-NoteVane is free to use as a web app. Source code is publicly viewable; no additional license for modification or redistribution is granted at this time. Applicable GitHub terms remain in effect. Copyright / credit: hiroyaan. No third-party tracking or account registration is required.
+NoteVane is free to use as a web app. Source code is publicly viewable; no additional license for modification or redistribution is granted at this time. Applicable GitHub terms remain in effect. No third-party tracking or account registration is required.
 
 ## v2.6.2 (2026-12-31)
 
@@ -59,7 +67,7 @@ NoteVane is the new name of the app, with a new wind-vane and note icon. Auto Re
 
 Microphone measurements and generated sound are processed on your device. The tuner is designed for single-note practice; performance depends on the device and environment.
 
-**NoteVane — by hiroyaan**
+**NoteVane**
 
 ## Version 2.3.0 verification
 

@@ -1,7 +1,7 @@
 {
   "name": "NoteVane — Free Tuner, Metronome & Harmony Trainer",
   "short_name": "NoteVane",
-  "description": "Read the sound. Find your harmony. Free browser-based tuner, metronome and harmony trainer in 12 languages — by hiroyaan",
+  "description": "Read the sound. Find your harmony. Free browser-based tuner, metronome and harmony trainer in 12 languages",
   "id": "./",
   "start_url": "./",
   "scope": "./",
