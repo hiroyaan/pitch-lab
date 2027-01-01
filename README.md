@@ -151,3 +151,7 @@ Run `node tests/preset.cjs` for exhaustive routing cases, and `tests/interaction
 - The active service worker checks all 23 cached resources before reporting offline readiness. Missing resources can be repaired when online. Release metadata detects newer versions; updates never reload automatically, are blocked during recording, and require explicit confirmation.
 - A bounded resume retry cycle and audio clock watchdog recover delayed or falsely-running contexts. If restart fails, recreate the output context without leaving old audio connected, and reconnect the existing live microphone stream without requesting a new permission. Never revive stopped input or playback.
 - Test `node tests/pwa.cjs`, `node tests/mobile-recovery.cjs`, `node tests/service-worker.cjs`, all other Node tests, `tests/interactions.html`, and `tests/mobile-lifecycle.html`. Mobile viewport tests use native desktop Chrome audio and synthetic input with simulated mobile OS interruption and installation events. Actual iOS/iPadOS/Android installation, lock, output hardware and offline behaviour require physical device tests.
+
+## Optional SoundFont collection
+
+[NoteVane Wind SF2 Collection v1.0.0](https://hiroyaan.github.io/pitch-lab/soundfonts/) — 11 optional CC0 instrument banks for custom sound registration. Download the instruments you need; no automatic downloads or app modification.
