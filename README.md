@@ -1,6 +1,6 @@
 # NoteVane
 
-[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 3.0.0
+[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 3.0.1
 
 **Read the sound. Find your harmony.**  
 音を読み、響きを合わせる。
@@ -12,6 +12,11 @@ A browser-based music practice tool for players, teachers, trainers and conducto
 - Chord training in equal temperament and just intonation, individual chord-tone targets, chord progressions
 - Solo, sectional and conductor views; practice and instrument presets
 - 12 interface languages and 3 note-naming systems; settings stay on the device
+
+## v3.0.1 (2027-01-01)
+
+- Natural-mode pitch calibration analyses stable sustained regions using a windowed FFT, with fallback for short/decaying samples. SF2 calibration is performed per MIDI key within the supported analysis range; existing registrations are lazily re-calibrated without changing IDs or preset references.
+- Optional Wind SF2 Collection v1.1.0 adds actual CC0 alto and baritone sax recordings. A direct link is available in Manage custom instruments. No automatic downloads.
 
 ## v3.0.0 (2027-01-01)
 
@@ -154,4 +159,4 @@ Run `node tests/preset.cjs` for exhaustive routing cases, and `tests/interaction
 
 ## Optional SoundFont collection
 
-[NoteVane Wind SF2 Collection v1.0.0](https://hiroyaan.github.io/pitch-lab/soundfonts/) — 11 optional CC0 instrument banks for custom sound registration. Download the instruments you need; no automatic downloads or app modification.
+[NoteVane Wind SF2 Collection v1.1.0](https://hiroyaan.github.io/pitch-lab/soundfonts/) — 13 optional CC0 instrument banks for custom sound registration. Download the instruments you need; no automatic downloads or app modification.

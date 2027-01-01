@@ -1,0 +1,28 @@
+[
+  {
+    "nominal": 440,
+    "hz": 446.39994737251044,
+    "err": -0.0003810055747761467,
+    "method": "sustain"
+  },
+  {
+    "nominal": 43.654,
+    "hz": 43.654,
+    "err": 0.021834357903332886,
+    "method": "sustain"
+  },
+  {
+    "nominal": 3135.96,
+    "hz": 3135.96,
+    "err": 0.000338722232091176,
+    "method": "sustain"
+  },
+  {
+    "sec": 0.25,
+    "method": "attack-fallback"
+  },
+  {
+    "sec": 0.7,
+    "method": "attack-fallback"
+  }
+]

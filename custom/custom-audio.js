@@ -7,6 +7,7 @@ const custom=id=>typeof id==='string'&&ID.test(id);
 const el=id=>document.getElementById(id), clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 let dbPromise, tones=new Map(), active=null, boot=Promise.resolve(), api, pending=null, busy=false, worker=null, prepareGeneration=0;
 const scriptURL=new URL('.',document.currentScript.src);
+const CALIBRATION_VERSION=2;
 const hash=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');
 const identity=async data=>'nvuser:'+await hash(new TextEncoder().encode(JSON.stringify(data)));
 function db(){
@@ -115,7 +116,7 @@ async function register(){
   const total=[...uniqueFiles.values()].reduce((a,b)=>a+b,0)+[...tones.values()].reduce((a,v)=>a+(v.entryBytes||0),0)+entryBytes;
   if(total>LIMIT)throw Error('limit');const estimate=await navigator.storage?.estimate?.();if(estimate?.quota&&estimate.quota-(estimate.usage||0)<entryBytes+p.sources.reduce((a,b)=>a+b.size,0)+MB)throw Error('limit');
   const record={id,name,kind:p.kind,mode,velocity,patch,files:p.sources.map(x=>x.id),fileSizes:p.sources.map(x=>x.size),entryBytes,bytes:entryBytes+p.sources.reduce((s,x)=>s+x.size,0),created:Date.now(),consent:1};
-  await transact(tx=>{for(const x of p.sources)tx.objectStore('files').put(x);tx.objectStore('data').put({id,entries,calibration});tx.objectStore('tones').put(record)});
+  await transact(tx=>{for(const x of p.sources)tx.objectStore('files').put(x);tx.objectStore('data').put({id,entries,calibration,calibrationVersion:CALIBRATION_VERSION});tx.objectStore('tones').put(record)});
   tones.set(id,record);refreshMenu();el('chordTone').value=id;api.change();msg('登録しました。');resetPending();el('customFiles').value='';el('customConsent').checked=false;el('customProcessConsent').checked=false;
  }catch(e){msg(e.message==='limit'?'ファイル数または容量の上限を超えています。':'登録できません。音源や端末の空き容量を確認してください。',{},true);console.warn('NoteVane custom audio registration',e.message)}finally{setBusy(false)}
 }
@@ -125,7 +126,32 @@ async function prepare(ctx,id){
  await boot;const v=tones.get(id);if(!v)throw Error('missing');
  if(active?.id===id&&active.ctx===ctx&&!active.failed)return;
  const generation=++prepareGeneration;if(active){if(active.voices.size)await new Promise(r=>setTimeout(r,100));if(generation!==prepareGeneration)throw Error('cancelled');dispose(active)}
- const d=await read('data',id);if(!d)throw Error('missing');
+ let d=await read('data',id);if(!d)throw Error('missing');
+ // Recalibrate older natural-mode registrations lazily, preserving their IDs,
+ // original files, names and preset references. A failed update leaves the old
+ // calibration intact rather than deleting a working instrument.
+ if(v.mode==='natural'&&d.calibrationVersion!==CALIBRATION_VERSION){
+  try{
+   let updated;
+   if(v.kind==='sf2'){
+    const f=await read('files',v.files[0]);if(!f)throw Error('missing');
+    const buffer=await f.blob.arrayBuffer(),r=await rpc({type:'sf2',buffer,patch:v.patch,mode:v.mode,velocity:v.velocity},[buffer]);
+    updated={...d,calibration:r.calibration,calibrationVersion:CALIBRATION_VERSION};
+   }else{
+    const entries=[];for(const x of d.entries){
+     const f=await read('files',x.sourceId);if(!f)throw Error('missing');
+     const {data,rate}=await decode(f.blob),nominal=440*2**((x.midi-69)/12);
+     const r=await rpc({type:'sample',data,rate,nominal,mode:'natural'},[data.buffer]);
+     entries.push({...x,hz:r.analysis.hz,rms:r.analysis.rms});
+    }
+    updated={...d,entries,calibrationVersion:CALIBRATION_VERSION};
+   }
+   if(generation!==prepareGeneration||!tones.has(id))throw Error('cancelled');
+   await transact(tx=>{const r=tx.objectStore('tones').get(id);r.onsuccess=()=>{if(r.result)tx.objectStore('data').put(updated)}});
+   d=updated;
+  }catch(e){if(generation!==prepareGeneration||!tones.has(id))throw Error('cancelled');console.warn('NoteVane calibration update',e.message)}
+ }
+ if(generation!==prepareGeneration)throw Error('cancelled');
  const a={id,ctx,meta:v,entries:d.entries,calibration:d.calibration,voices:new Map(),buffers:new Map(),node:null,failed:false};
  if(v.kind==='sample'&&v.mode==='natural'){
   for(const x of a.entries){const file=await read('files',x.sourceId);if(!file)throw Error('missing');const b=await ctx.decodeAudioData(await file.blob.arrayBuffer());let peak=0;for(let ch=0;ch<b.numberOfChannels;ch++)for(const z of b.getChannelData(ch))peak=Math.max(peak,Math.abs(z));x.gain=Math.min(4,.24/Math.max(.001,x.rms),.9/Math.max(.001,peak));a.buffers.set(x,{natural:b});}
