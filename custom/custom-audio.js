@@ -115,7 +115,7 @@ async function register(){
   const uniqueFiles=new Map();for(const v of tones.values())for(const h of v.files)if(!uniqueFiles.has(h))uniqueFiles.set(h,(await read('files',h))?.size||0);for(const f of p.sources)uniqueFiles.set(f.id,f.size);
   const total=[...uniqueFiles.values()].reduce((a,b)=>a+b,0)+[...tones.values()].reduce((a,v)=>a+(v.entryBytes||0),0)+entryBytes;
   if(total>LIMIT)throw Error('limit');const estimate=await navigator.storage?.estimate?.();if(estimate?.quota&&estimate.quota-(estimate.usage||0)<entryBytes+p.sources.reduce((a,b)=>a+b.size,0)+MB)throw Error('limit');
-  const record={id,name,kind:p.kind,mode,velocity,patch,files:p.sources.map(x=>x.id),fileSizes:p.sources.map(x=>x.size),entryBytes,bytes:entryBytes+p.sources.reduce((s,x)=>s+x.size,0),created:Date.now(),consent:1};
+  const record={id,name,kind:p.kind,mode,velocity,patch,rangeKeys:(p.kind==='sf2'?calibration:entries).map(x=>x.midi),files:p.sources.map(x=>x.id),fileSizes:p.sources.map(x=>x.size),entryBytes,bytes:entryBytes+p.sources.reduce((s,x)=>s+x.size,0),created:Date.now(),consent:1};
   await transact(tx=>{for(const x of p.sources)tx.objectStore('files').put(x);tx.objectStore('data').put({id,entries,calibration,calibrationVersion:CALIBRATION_VERSION});tx.objectStore('tones').put(record)});
   tones.set(id,record);refreshMenu();el('chordTone').value=id;api.change();msg('登録しました。');resetPending();el('customFiles').value='';el('customConsent').checked=false;el('customProcessConsent').checked=false;
  }catch(e){msg(e.message==='limit'?'ファイル数または容量の上限を超えています。':'登録できません。音源や端末の空き容量を確認してください。',{},true);console.warn('NoteVane custom audio registration',e.message)}finally{setBusy(false)}
@@ -169,19 +169,21 @@ async function prepare(ctx,id){
   }catch(e){dispose(a);throw e}
  }
  if(generation!==prepareGeneration){dispose(a);throw Error('cancelled')}
- active=a;
+ active=a;v.rangeKeys=(v.kind==='sf2'?a.calibration:a.entries).map(x=>x.midi);
 }
 function entry(id,hz){if(!custom(id)||active?.id!==id)return null;const xs=active.entries;if(!xs.length)return active.meta;return xs.reduce((best,x)=>Math.abs(Math.log(x.hz/hz))<Math.abs(Math.log(best.hz/hz))?x:best)}
-function voice(ctx,id,hz,dest,midi){
- const a=active;if(!a||a.id!==id||a.ctx!==ctx||a.failed)throw Error('missing');const gain=ctx.createGain();gain.gain.value=0;gain.connect(dest);const now=ctx.currentTime;
+function range(id){const v=tones.get(id);if(!v||!v.rangeKeys?.length)return null;const keys=[...new Set(v.rangeKeys)].sort((a,b)=>a-b);return v.kind==='sf2'&&v.mode==='natural'?{keys,bounds:[keys[0],keys.at(-1)],strict:true}:{bounds:[keys[0]-3,keys.at(-1)+3],strict:false}}
+let voiceSerial=0;
+function voice(ctx,id,hz,dest,midi,startAt=ctx.currentTime){
+ const a=active;if(!a||a.id!==id||a.ctx!==ctx||a.failed)throw Error('missing');const gain=ctx.createGain();gain.gain.value=0;gain.connect(dest);const now=startAt;
  if(a.node){
   const allowed=Array.from({length:16},(_,i)=>i).filter(i=>i!==9);let ch=allowed.find(i=>!a.voices.has(i));if(ch===undefined){const old=[...a.voices.values()].find(v=>v.retiring);if(old){ch=old.ch;old.clean()}else throw Error('polyphony')}
   const key=Number.isInteger(midi)?clamp(midi,0,127):nominalMidi(hz),nominal=440*2**((key-69)/12),cal=a.calibration.find(x=>x.midi===key),nearest=a.calibration.reduce((best,x)=>!best||Math.abs(x.midi-key)<Math.abs(best.midi-key)?x:best,null);
   const trim=ctx.createGain();trim.gain.value=clamp(.23/Math.max(.015,nearest?.rms||.12),.25,10);a.node.connect(trim,ch);trim.connect(gain);
   const tune=f=>1200*Math.log2(f/nominal)-(cal?.correction??nearest?.correction??0);
-  const send=m=>a.node.port.postMessage({...m,ch});
-  send({type:'on',key,cents:tune(hz),velocity:a.meta.velocity});
-  let timer,finished=false,callback;const v={ch,context:ctx,gain,retiring:false,last:tune(hz),setFrequency(f){const c=tune(f);if(Math.abs(c-v.last)>.0001){v.last=c;send({type:'tune',cents:c})}},stop(time,done){if(finished||v.retiring)return;v.retiring=true;callback=done;timer=setTimeout(()=>v.clean(),Math.max(0,(time-ctx.currentTime)*1000))},clean(){if(finished)return;finished=true;clearTimeout(timer);try{send({type:'off'});a.node.disconnect(trim,ch);trim.disconnect();gain.disconnect()}catch{}a.voices.delete(ch);callback?.()}};
+  const serial=++voiceSerial;const send=m=>a.node.port.postMessage({...m,ch,serial});
+  send({type:'on',key,cents:tune(hz),velocity:a.meta.velocity,at:now});
+  let timer,finished=false,callback;const v={ch,context:ctx,gain,retiring:false,last:tune(hz),setFrequency(f,time=ctx.currentTime){const c=tune(f);if(Math.abs(c-v.last)>.0001){v.last=c;send({type:'tune',cents:c,at:time})}},stop(time,done){if(finished||v.retiring)return;v.retiring=true;callback=done;timer=setTimeout(()=>v.clean(),Math.max(0,(time-ctx.currentTime)*1000))},clean(){if(finished)return;finished=true;clearTimeout(timer);try{send({type:'off'});a.node.disconnect(trim,ch);trim.disconnect();gain.disconnect()}catch{}a.voices.delete(ch);callback?.()}};
   a.voices.set(ch,v);return v;
  }
  const x=entry(id,hz);if(!x)throw Error('sample');
@@ -196,7 +198,7 @@ function voice(ctx,id,hz,dest,midi){
 }
 function locale(){refreshMenu();const e=el('customMessage');if(e?.dataset.key)e.textContent=t(e.dataset.key,e._vars);if(pending?.kind==='sample')sampleRows(pending.samples)}
 function init(options){api=options;el('customManage').onclick=()=>{refreshMenu();el('customDialog').showModal()};el('customClose').onclick=()=>el('customDialog').close();el('customDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault()});el('customFiles').onchange=()=>{resetPending();el('customConsent').checked=false;el('customProcessConsent').checked=false;msg('音源を確認してください。')};el('customInspect').onclick=inspect;el('customRegister').onclick=register;el('customPatch').onchange=()=>{if(pending?.kind==='sf2')el('customName').value=pending.patches[Number(el('customPatch').value)]?.name.slice(0,60)||''};el('customPersist').onclick=async()=>{try{const ok=await navigator.storage?.persist?.();msg(ok?'端末内の永続保存が許可されました。':'永続保存は保証されません。元の音源ファイルを保管してください。')}catch{msg('永続保存は保証されません。元の音源ファイルを保管してください。')}};
- boot=all('tones').then(xs=>{tones=new Map(xs.filter(v=>custom(v.id)).map(v=>[v.id,v]));refreshMenu()}).catch(()=>msg('端末内保存を利用できません。',{},true));
+ boot=all('tones').then(xs=>{tones=new Map(xs.filter(v=>custom(v.id)).map(v=>[v.id,v]));refreshMenu();return Promise.all([...tones.values()].filter(v=>!v.rangeKeys).map(async v=>{const d=await read('data',v.id);v.rangeKeys=(v.kind==='sf2'?d?.calibration:d?.entries)?.map(x=>x.midi)||[]})).then(()=>api.range?.())}).catch(()=>msg('端末内保存を利用できません。',{},true));
 }
-window.NVCustom={is:custom,ensureOption,init,locale,renderInfo,prepare,entry,voice,ready:()=>boot,has:id=>tones.has(id),label:id=>tones.get(id)?.name||t('独自音源（未登録）'),cancelPrepare:()=>{prepareGeneration++},dispose:()=>{prepareGeneration++;dispose(active)}};
+window.NVCustom={range,is:custom,ensureOption,init,locale,renderInfo,prepare,entry,voice,ready:()=>boot,has:id=>tones.has(id),label:id=>tones.get(id)?.name||t('独自音源（未登録）'),cancelPrepare:()=>{prepareGeneration++},dispose:()=>{prepareGeneration++;dispose(active)}};
 })();

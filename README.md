@@ -1,6 +1,6 @@
 # NoteVane
 
-[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 3.0.1
+[Open NoteVane](https://hiroyaan.github.io/pitch-lab/) · **Free Tuner, Metronome & Harmony Trainer** · Version 3.1.0
 
 **Read the sound. Find your harmony.**  
 音を読み、響きを合わせる。
@@ -12,6 +12,12 @@ A browser-based music practice tool for players, teachers, trainers and conducto
 - Chord training in equal temperament and just intonation, individual chord-tone targets, chord progressions
 - Solo, sectional and conductor views; practice and instrument presets
 - 12 interface languages and 3 note-naming systems; settings stay on the device
+
+## v3.1.0 (2027-01-01)
+- Concert-pitch instrument range assistance: octave-shift the entire voicing without altering intervals or inversion, or keep it and inspect warnings. Natural SF2 playback requires a calibrated key for each voice; older registrations are read without changing IDs.
+- Progression intonation: equal-tempered roots (legacy), a first-root 5-limit anchor, or adaptive common-tone tuning (±35 cents, resets per loop). Equal-tempered steps stay equal-tempered.
+- Progressions and metronome share an AudioContext beat grid; look-ahead scheduling and frame-timed SF2 note-on/tuning. Tempo or meter changes restart the current chord on the new grid. Envelopes, recorded attacks and device latency are not zero.
+- Existing v1 preset backups remain importable; missing new options use legacy defaults.
 
 ## v3.0.1 (2027-01-01)
 
