@@ -1,10 +1,10 @@
 // Network-first; an active version is ready offline only if every asset exists.
 // Preview builds use a separate cache namespace and cannot evict public assets.
-const VERSION='2.7.1', SCOPE=new URL(self.registration.scope);
+const VERSION='2.8.0', SCOPE=new URL(self.registration.scope);
 const PREFIX=SCOPE.pathname.endsWith('/pitch-lab/')?'pitchlab-':'pitchlabPreview-'+encodeURIComponent(SCOPE.pathname)+'-';
-const CACHE=PREFIX+'v'+VERSION+'-20261231';
+const CACHE=PREFIX+'v'+VERSION+'-20270101';
 const LANGS=['ja','en','de','nl','fr','es','it','pt','zh-Hant','zh-Hans','ko','th'];
-const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./release.json','./share-qr.png','./social-preview.png','./social-preview.jpg','./sitemap.xml',...LANGS.map(l=>'./guide/'+l+'.html')];
+const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./release.json','./hybrid-samples.js','./hybrid-samples-license.html','./share-qr.png','./social-preview.png','./social-preview.jpg','./sitemap.xml',...LANGS.map(l=>'./guide/'+l+'.html')];
 const canonical=path=>new URL(path,SCOPE).href;
 const reloadRequest=path=>new Request(canonical(path),{cache:'reload'});
 self.addEventListener('install',event=>event.waitUntil((async()=>{
